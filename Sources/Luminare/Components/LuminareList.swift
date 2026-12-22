@@ -196,6 +196,13 @@ public struct LuminareList<ContentA, ContentB, V, ID>: View
             animateSelection: animateSelection,
             content: content
         )
+        .background {
+            // List introspection can run after the first draw, leaving preselected rows highlighted twice.
+            if scrollViewReference.view == nil, internalSelection.contains(item.wrappedValue) {
+                InitialSelectionHighlightSuppressor()
+                    .frame(width: 0, height: 0)
+            }
+        }
         .disabled(isDisabled)
         .animation(animation, value: isDisabled)
     }
@@ -681,6 +688,19 @@ private struct ListPreview<V>: View where V: Hashable & Comparable {
         }
         .luminareListFixedHeight(until: 315)
     }
+}
+
+private struct InitialSelectionHighlightSuppressor: NSViewRepresentable {
+    final class RowView: NSView {
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            guard window != nil, let table = enclosingScrollView?.documentView as? NSTableView else { return }
+            table.selectionHighlightStyle = .none
+        }
+    }
+
+    func makeNSView(context _: Context) -> RowView { RowView() }
+    func updateNSView(_: RowView, context _: Context) {}
 }
 
 private final class WeakScrollViewReference {

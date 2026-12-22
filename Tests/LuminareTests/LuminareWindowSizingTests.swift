@@ -35,6 +35,37 @@ struct LuminareWindowSizingTests {
         #expect(first == settled)
     }
 
+    @Test func preselectedListUsesOnlyItsOwnHighlightOnFirstLayout() throws {
+        _ = NSApplication.shared
+        let host = NSHostingView(rootView: LuminareList(
+            items: .constant([1, 2, 3]),
+            selection: .constant([2]),
+            id: \.self
+        ) { item in
+            Text(verbatim: "\(item.wrappedValue)")
+        })
+        let window = NSWindow(
+            contentRect: .init(x: 0, y: 0, width: 300, height: 160),
+            styleMask: .titled,
+            backing: .buffered,
+            defer: false
+        )
+        window.contentView = host
+        host.layoutSubtreeIfNeeded()
+
+        let table = try #require(tableView(in: host))
+        #expect(table.selectedRowIndexes == IndexSet(integer: 1))
+        #expect(table.selectionHighlightStyle == .none)
+    }
+
+    private func tableView(in view: NSView) -> NSTableView? {
+        if let table = view as? NSTableView { return table }
+        for child in view.subviews {
+            if let table = tableView(in: child) { return table }
+        }
+        return nil
+    }
+
     private func heights(@ViewBuilder _ content: @escaping () -> some View) async throws -> (first: CGFloat, settled: CGFloat) {
         _ = NSApplication.shared
         let window = LuminareWindow(titleBarButtonConfiguration: nil, canBecomeMain: false) {
