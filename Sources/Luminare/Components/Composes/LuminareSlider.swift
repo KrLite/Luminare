@@ -92,7 +92,8 @@ public struct LuminareSlider<Label, Content, V, F>: View
         self.init(
             value: value,
             in: range,
-            step: step,
+            sliderStep: sliderStep,
+            showSliderTicks: showSliderTicks,
             format: format,
             clampsUpper: clampsUpper,
             clampsLower: clampsLower,
@@ -107,7 +108,8 @@ public struct LuminareSlider<Label, Content, V, F>: View
     init(
         value: Binding<V>,
         in range: ClosedRange<V>,
-        step: V.Stride?,
+        sliderStep: V.Stride?,
+        showSliderTicks: Bool = true,
         format: F,
         clampsUpper: Bool,
         clampsLower: Bool,
@@ -402,7 +404,7 @@ public struct LuminareSlider<Label, Content, V, F>: View
         LuminareNativeSlider(
             value: binding,
             in: range,
-            step: step,
+            step: trackStep,
             tickStorage: sliderTickStorage,
             onEditingChanged: handleEditingChanged
         )

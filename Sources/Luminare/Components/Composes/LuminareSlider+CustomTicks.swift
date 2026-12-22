@@ -29,7 +29,7 @@ import SwiftUI
             self.init(
                 value: value,
                 in: range,
-                step: nil,
+                sliderStep: nil,
                 format: format,
                 clampsUpper: clampsUpper,
                 clampsLower: clampsLower,
@@ -122,7 +122,7 @@ import SwiftUI
                 onEditingCommit: onEditingCommit,
                 ticks: ticks
             ) { view in
-                HStack(spacing: 0) {
+                HStack(spacing: 2) {
                     if let prefix {
                         prefix
                             .fontDesign(.monospaced)

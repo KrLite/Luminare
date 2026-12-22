@@ -11,8 +11,6 @@ import SwiftUI
 
 public struct LuminarePickerMenu<Label, Option, Item>: View
     where Label: View, Option: View, Item: Hashable {
-    @Environment(\.luminareSectionHorizontalPadding) private var horizontalPadding
-
     // MARK: Fields
 
     @ViewBuilder private var label: () -> Label
@@ -81,7 +79,6 @@ public struct LuminarePickerMenu<Label, Option, Item>: View
                     )) {
                         itemToView(item)
                     }
-                    .fixedSize()
                 }
             } label: {
                 HStack(spacing: 8) {
@@ -102,26 +99,6 @@ public struct LuminarePickerMenu<Label, Option, Item>: View
         } label: {
             label()
         }
-    }
-}
-
-// MARK: - Invisible Host
-
-private struct InvisibleHost<Content: View>: NSViewRepresentable {
-    @ViewBuilder let content: () -> Content
-
-    func makeNSView(context _: Context) -> NSHostingView<Content> {
-        let view = NSHostingView(rootView: content())
-        view.alphaValue = 0
-        return view
-    }
-
-    func updateNSView(_ nsView: NSHostingView<Content>, context _: Context) {
-        nsView.rootView = content()
-    }
-
-    func sizeThatFits(_: ProposedViewSize, nsView: NSHostingView<Content>, context _: Context) -> CGSize? {
-        nsView.fittingSize
     }
 }
 
