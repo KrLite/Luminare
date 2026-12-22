@@ -9,7 +9,7 @@ struct EnvironmentValuesTests {
 
         #expect(values.luminareModalCornerRadius == nil)
         #expect(values.luminareModalClosesOnDefocus == false)
-        #expect(values.luminareTitleBarHeight == 50)
+        #expect(values.luminareTitleBarHeight == 52)
         #expect(values.luminareSidebarOverflow == 50)
 
         #expect(values.luminareMinHeight == 32)
