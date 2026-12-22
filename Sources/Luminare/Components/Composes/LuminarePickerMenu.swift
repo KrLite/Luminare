@@ -69,28 +69,36 @@ public struct LuminarePickerMenu<Label, Option, Item>: View
 
     public var body: some View {
         LuminareCompose {
-            HStack(spacing: 8) {
-                itemToView(selection)
-
-                Image(systemName: "chevron.up.chevron.down")
-                    .font(.caption2)
-                    .padding(4)
-                    .luminareSurface()
-                    .luminareCornerRadius(8)
-            }
-            .overlay {
-                // Hidden with AppKit's `alphaValue` rather than SwiftUI's `opacity`:
-                // on macOS 15, SwiftUI stops hit testing views below ~0.025 opacity.
-                InvisibleHost {
-                    Picker("", selection: $selection) {
-                        ForEach(items, id: \.self) { item in
-                            itemToView(item)
-                                .tag(item)
+            Menu {
+                ForEach(items, id: \.self) { item in
+                    Toggle(isOn: Binding(
+                        get: { selection == item },
+                        set: { isSelected in
+                            if isSelected {
+                                selection = item
+                            }
                         }
+                    )) {
+                        itemToView(item)
                     }
                     .fixedSize()
                 }
+            } label: {
+                HStack(spacing: 8) {
+                    itemToView(selection)
+
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.caption2)
+                        .padding(4)
+                        .luminareSurface()
+                        .luminareCornerRadius(8)
+                }
+                .contentShape(.rect)
             }
+            .menuStyle(.button)
+            .buttonStyle(.plain)
+            .menuIndicator(.hidden)
+            .fixedSize()
         } label: {
             label()
         }
