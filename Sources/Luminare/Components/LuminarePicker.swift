@@ -16,18 +16,10 @@ public struct LuminarePicker<Content, V>: View where Content: View, V: Equatable
     @Environment(\.appearsActive) private var appearsActive
     @Environment(\.luminareTintColor) private var tintColor
     @Environment(\.luminareAnimation) private var animation
-    @Environment(\.luminareCornerRadii) private var cornerRadii
     @Environment(\.luminareTopLeadingRounded) private var topLeadingRounded
     @Environment(\.luminareTopTrailingRounded) private var topTrailingRounded
     @Environment(\.luminareBottomLeadingRounded) private var bottomLeadingRounded
     @Environment(\.luminareBottomTrailingRounded) private var bottomTrailingRounded
-
-    let buttonCornerRadii: RectangleCornerRadii = .init(
-        topLeading: 4,
-        bottomLeading: 4,
-        bottomTrailing: 4,
-        topTrailing: 4
-    )
 
     // MARK: Fields
 
@@ -96,15 +88,15 @@ public struct LuminarePicker<Content, V>: View where Content: View, V: Equatable
     public var body: some View {
         Group {
             if isVerticallyCompact {
-                HStack(spacing: 4) {
+                HStack(spacing: innerPadding) {
                     ForEach(0...maxColumnIndex, id: \.self) { column in
                         pickerButton(row: 0, column: column)
                     }
                 }
             } else {
-                VStack(spacing: 4) {
+                VStack(spacing: innerPadding) {
                     ForEach(0...maxRowIndex, id: \.self) { row in
-                        HStack(spacing: 4) {
+                        HStack(spacing: innerPadding) {
                             ForEach(0...maxColumnIndex, id: \.self) { column in
                                 pickerButton(row: row, column: column)
                             }
@@ -133,51 +125,33 @@ public struct LuminarePicker<Content, V>: View where Content: View, V: Equatable
         row: Int,
         column: Int
     ) -> some View {
-        let shape = getShape(row: row, column: column)
-
-        if let element = getElement(row: row, column: column) {
-            let isDisabled = isDisabled(element)
-            Button {
-                guard !isDisabled else { return }
-                internalSelection = element
-            } label: {
-                ZStack {
-                    let isActive = internalSelection == element
-
-                    shape
-                        .foregroundStyle(.tint.opacity(isActive ? 0.15 : 0))
-
-                    shape
-                        .strokeBorder(
-                            .tint,
-                            lineWidth: isActive ? 1.5 : 0
-                        )
-                        .animation(animation, value: isActive)
-
-                    content(element)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        Group {
+            if let element = getElement(row: row, column: column) {
+                Button {
+                    internalSelection = element
+                } label: {
+                    ZStack {
+                        PickerSelection(isActive: internalSelection == element)
+                        content(element)
+                    }
                 }
+                .disabled(isDisabled(element))
+            } else {
+                Color.clear
+                    .luminareSurface(style: .flat)
+                    .luminareFilledStates(.none)
             }
-            .opacity(isDisabled ? 0.5 : 1.0)
-            .animation(animation, value: isDisabled)
-            .luminareRoundingBehavior(
-                topLeading: row == 0 && column == 0 ? topLeadingRounded : false,
-                topTrailing: row == 0 && column == maxColumnIndex ? topTrailingRounded : false,
-                bottomLeading: row == maxRowIndex && column == 0 ? bottomLeadingRounded : false,
-                bottomTrailing: row == maxRowIndex && column == maxColumnIndex ? bottomTrailingRounded : false
-            )
-        } else {
-            shape
-                .strokeBorder(.quaternary, lineWidth: 1)
         }
+        .luminareRoundingBehavior(
+            topLeading: row == 0 && column == 0 && topLeadingRounded,
+            topTrailing: row == 0 && column == maxColumnIndex && topTrailingRounded,
+            bottomLeading: row == maxRowIndex && column == 0 && bottomLeadingRounded,
+            bottomTrailing: row == maxRowIndex && column == maxColumnIndex && bottomTrailingRounded
+        )
     }
 
     private var isVerticallyCompact: Bool {
         rows == 1
-    }
-
-    private var isHorizontallyCompact: Bool {
-        columns == 1
     }
 
     private var maxRowIndex: Int {
@@ -198,57 +172,22 @@ public struct LuminarePicker<Content, V>: View where Content: View, V: Equatable
         guard column < elements2D[row].count else { return nil }
         return elements2D[row][column]
     }
+}
 
-    private func getShape(row: Int, column: Int) -> some InsettableShape {
-        // - Top leading
+// Read the radii resolved by the button surface, including any section inset.
+private struct PickerSelection: View {
+    @Environment(\.luminareCornerRadii) private var cornerRadii
+    @Environment(\.luminareAnimation) private var animation
+    let isActive: Bool
 
-        if column == 0, row == 0 {
-            return UnevenRoundedRectangle(
-                topLeadingRadius: topLeadingRounded ? cornerRadii.topLeading - innerPadding : buttonCornerRadii.topLeading,
-                bottomLeadingRadius: (isVerticallyCompact && bottomLeadingRounded) ? cornerRadii.bottomLeading - innerPadding : buttonCornerRadii.bottomLeading,
-                bottomTrailingRadius: buttonCornerRadii.bottomTrailing,
-                topTrailingRadius: (isHorizontallyCompact && topTrailingRounded) ? cornerRadii.topTrailing - innerPadding : buttonCornerRadii.topTrailing
-            )
-        }
-
-        // - Bottom leading
-
-        else if column == 0, row == maxRowIndex {
-            return UnevenRoundedRectangle(
-                topLeadingRadius: buttonCornerRadii.topLeading,
-                bottomLeadingRadius: bottomLeadingRounded ? cornerRadii.bottomLeading - innerPadding : buttonCornerRadii.bottomLeading,
-                bottomTrailingRadius: buttonCornerRadii.bottomTrailing,
-                topTrailingRadius: (isHorizontallyCompact && topTrailingRounded) ? cornerRadii.topTrailing - innerPadding : buttonCornerRadii.topTrailing
-            )
-        }
-
-        // - Bottom trailing
-
-        else if column == maxColumnIndex, row == maxRowIndex {
-            return UnevenRoundedRectangle(
-                topLeadingRadius: buttonCornerRadii.topLeading,
-                bottomLeadingRadius: buttonCornerRadii.bottomLeading,
-                bottomTrailingRadius: bottomTrailingRounded ? cornerRadii.bottomTrailing - innerPadding : buttonCornerRadii.bottomTrailing,
-                topTrailingRadius: (isVerticallyCompact && topTrailingRounded) ? cornerRadii.topTrailing - innerPadding : buttonCornerRadii.topTrailing
-            )
-        }
-
-        // - Top trailing
-
-        else if column == maxColumnIndex, row == 0 {
-            return UnevenRoundedRectangle(
-                topLeadingRadius: buttonCornerRadii.topLeading,
-                bottomLeadingRadius: (isHorizontallyCompact && bottomLeadingRounded) ? cornerRadii.bottomLeading - innerPadding : buttonCornerRadii.bottomLeading,
-                bottomTrailingRadius: (isHorizontallyCompact && bottomTrailingRounded) ? cornerRadii.bottomTrailing - innerPadding : buttonCornerRadii.bottomTrailing,
-                topTrailingRadius: topTrailingRounded ? cornerRadii.topTrailing - innerPadding : buttonCornerRadii.topTrailing
-            )
-        }
-
-        // - Regular
-
-        else {
-            return UnevenRoundedRectangle(cornerRadii: buttonCornerRadii)
-        }
+    var body: some View {
+        let shape = UnevenRoundedRectangle(cornerRadii: cornerRadii)
+        shape
+            .fill(.tint.opacity(isActive ? 0.15 : 0))
+            .overlay {
+                shape.strokeBorder(.tint, lineWidth: isActive ? 1.5 : 0)
+                    .animation(animation, value: isActive)
+            }
     }
 }
 

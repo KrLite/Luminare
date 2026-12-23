@@ -295,7 +295,6 @@ public struct LuminareListItem<Content, V>: View
     @State private var isHovering = false
 
     private let maxLineWidth: CGFloat = 1.5
-    @State private var displayedSelectionPart: SelectionPart = .none
 
     private let maxTintOpacity: CGFloat = 0.15
 
@@ -329,6 +328,11 @@ public struct LuminareListItem<Content, V>: View
         .contentShape(Rectangle())
         .tag(itemValue)
         .background {
+            let selected = isEnabled && isInSelection
+            let index = selected ? items.firstIndex(of: itemValue) : nil
+            let joinsPrevious = index.map { $0 > 0 && selection.contains(items[$0 - 1]) } ?? false
+            let joinsNext = index.map { $0 + 1 < items.count && selection.contains(items[$0 + 1]) } ?? false
+
             if hasDividers, !isLast {
                 VStack {
                     Spacer()
@@ -339,25 +343,26 @@ public struct LuminareListItem<Content, V>: View
             }
 
             if isEnabled {
+                let shape = itemShape(joinsPrevious: joinsPrevious, joinsNext: joinsNext)
                 ZStack {
-                    itemBorder()
-                        .animation(animateSelection ? animationFast : nil, value: isInSelection)
+                    // Move shared edges outside the row so adjacent selections form one outline.
+                    shape.strokeBorder(.tint, lineWidth: selected ? maxLineWidth : 0)
+                        .padding(.top, joinsPrevious ? -maxLineWidth : 0)
+                        .padding(.bottom, joinsNext ? -maxLineWidth : 0)
+                        .clipped()
+                        .animation(animateSelection ? animationFast : nil, value: selected)
 
-                    itemBackground()
+                    shape.fill(.tint.opacity(selected ? maxTintOpacity : 0))
+                    if highlightOnHover, isHovering {
+                        shape.fill(.quaternary.opacity(0.7))
+                    }
                 }
                 .padding(.horizontal, 1)
                 .padding(.leading, 1) // it's nuanced
             }
         }
         .onHover { isHovering = $0 }
-        .onChange(of: selection) { _ in
-            guard isEnabled else { return }
-            updateDisplayedSelectionPart()
-        }
-        .onAppear {
-            updateDisplayedSelectionPart()
-            isHovering = false
-        }
+        .onAppear { isHovering = false }
     }
 
     private var isFirst: Bool {
@@ -375,245 +380,16 @@ public struct LuminareListItem<Content, V>: View
         return selection.contains(itemValue)
     }
 
-    private var isFirstInSelection: Bool {
-        guard !items.isEmpty else { return false }
-        if let firstIndex = items.firstIndex(of: itemValue), firstIndex > 0 {
-            return !selection.contains(items[firstIndex - 1])
-        } else {
-            return isFirst
-        }
-    }
-
-    private var isLastInSelection: Bool {
-        guard !items.isEmpty else { return false }
-        if let firstIndex = items.firstIndex(of: itemValue), firstIndex < items.count - 1 {
-            return !selection.contains(items[firstIndex + 1])
-        } else {
-            return isLast
-        }
-    }
-
-    private var itemBackgroundShape: UnevenRoundedRectangle {
-        let topCornerRadii =
-            if isInSelection {
-                isFirstInSelection ? itemCornerRadii : .zero
-            } else {
-                itemCornerRadii
-            }
-        let bottomCornerRadii =
-            if isInSelection {
-                isLastInSelection ? itemCornerRadii : .zero
-            } else {
-                itemCornerRadii
-            }
-
-        return .init(
-            topLeadingRadius: isFirst && topLeadingRounded
-                ? cornerRadii.topLeading : topCornerRadii.topLeading,
-            bottomLeadingRadius: isLast && bottomLeadingRounded
-                ? cornerRadii.bottomLeading : bottomCornerRadii.bottomLeading,
-            bottomTrailingRadius: isLast && bottomTrailingRounded
-                ? cornerRadii.bottomTrailing : bottomCornerRadii.bottomTrailing,
-            topTrailingRadius: isFirst && topTrailingRounded
-                ? cornerRadii.topTrailing : topCornerRadii.topTrailing
+    private func itemShape(joinsPrevious: Bool, joinsNext: Bool) -> UnevenRoundedRectangle {
+        let outer = cornerRadii.inset(by: 1)
+        let top = joinsPrevious ? RectangleCornerRadii.zero : itemCornerRadii
+        let bottom = joinsNext ? RectangleCornerRadii.zero : itemCornerRadii
+        return UnevenRoundedRectangle(
+            topLeadingRadius: isFirst && topLeadingRounded ? outer.topLeading : top.topLeading,
+            bottomLeadingRadius: isLast && bottomLeadingRounded ? outer.bottomLeading : bottom.bottomLeading,
+            bottomTrailingRadius: isLast && bottomTrailingRounded ? outer.bottomTrailing : bottom.bottomTrailing,
+            topTrailingRadius: isFirst && topTrailingRounded ? outer.topTrailing : top.topTrailing
         )
-    }
-
-    private func itemBackground() -> some View {
-        ZStack {
-            Rectangle()
-                .foregroundStyle(.tint)
-                .opacity(isInSelection ? maxTintOpacity : .zero)
-
-            if highlightOnHover, isHovering {
-                Rectangle()
-                    .foregroundStyle(.quaternary.opacity(0.7))
-            }
-        }
-        .clipShape(itemBackgroundShape)
-    }
-
-    private func itemBorder() -> some View {
-        ZStack {
-            singleSelectionPart()
-                .opacity(borderOpacity(for: .single))
-
-            firstItemPart()
-                .opacity(borderOpacity(for: .first))
-
-            lastItemPart()
-                .opacity(borderOpacity(for: .last))
-
-            doubleLinePart()
-                .opacity(borderOpacity(for: .middle))
-        }
-    }
-
-    private func firstItemPart() -> some View {
-        VStack(spacing: 0) {
-            // - Top half
-
-            ZStack {
-                UnevenRoundedRectangle(
-                    topLeadingRadius: isFirst && topLeadingRounded
-                        ? cornerRadii.topLeading - 1
-                        : itemCornerRadii.topLeading,
-                    bottomLeadingRadius: 0,
-                    bottomTrailingRadius: 0,
-                    topTrailingRadius: isFirst && topTrailingRounded
-                        ? cornerRadii.topTrailing - 1
-                        : itemCornerRadii.topTrailing
-                )
-                .strokeBorder(.tint, lineWidth: lineWidth)
-
-                VStack {
-                    Color.clear
-                    HStack {
-                        Spacer()
-                            .frame(width: lineWidth)
-
-                        Rectangle()
-                            .foregroundStyle(.white)
-                            .blendMode(.destinationOut)
-
-                        Spacer()
-                            .frame(width: lineWidth)
-                    }
-                }
-            }
-            .compositingGroup()
-
-            // - Bottom half
-
-            HStack {
-                Rectangle()
-                    .frame(width: lineWidth)
-
-                Spacer()
-
-                Rectangle()
-                    .frame(width: lineWidth)
-            }
-            .foregroundStyle(.tint)
-        }
-    }
-
-    private func lastItemPart() -> some View {
-        VStack(spacing: 0) {
-            // - Top half
-
-            HStack {
-                Rectangle()
-                    .frame(width: lineWidth)
-
-                Spacer()
-
-                Rectangle()
-                    .frame(width: lineWidth)
-            }
-            .foregroundStyle(.tint)
-
-            // - Bottom half
-
-            ZStack {
-                UnevenRoundedRectangle(
-                    topLeadingRadius: 0,
-                    bottomLeadingRadius: isLast && bottomLeadingRounded
-                        ? cornerRadii.bottomLeading - 1
-                        : itemCornerRadii.bottomLeading,
-                    bottomTrailingRadius: isLast && bottomTrailingRounded
-                        ? cornerRadii.bottomTrailing - 1
-                        : itemCornerRadii.bottomTrailing,
-                    topTrailingRadius: 0
-                )
-                .strokeBorder(.tint, lineWidth: lineWidth)
-
-                VStack {
-                    HStack {
-                        Spacer()
-                            .frame(width: lineWidth)
-
-                        Rectangle()
-                            .foregroundStyle(.white)
-                            .blendMode(.destinationOut)
-
-                        Spacer()
-                            .frame(width: lineWidth)
-                    }
-                    Color.clear
-                }
-            }
-            .compositingGroup()
-        }
-    }
-
-    private func doubleLinePart() -> some View {
-        HStack {
-            Rectangle()
-                .frame(width: lineWidth)
-
-            Spacer()
-
-            Rectangle()
-                .frame(width: lineWidth)
-        }
-        .foregroundStyle(.tint)
-    }
-
-    private func singleSelectionPart() -> some View {
-        UnevenRoundedRectangle(
-            topLeadingRadius: isFirst && topLeadingRounded
-                ? cornerRadii.topLeading - 1 : itemCornerRadii.topLeading,
-            bottomLeadingRadius: isLast && bottomLeadingRounded
-                ? cornerRadii.bottomLeading - 1 : itemCornerRadii.bottomLeading,
-            bottomTrailingRadius: isLast && bottomTrailingRounded
-                ? cornerRadii.bottomTrailing - 1 : itemCornerRadii.bottomTrailing,
-            topTrailingRadius: isFirst && topTrailingRounded
-                ? cornerRadii.topTrailing - 1 : itemCornerRadii.topTrailing
-        )
-        .strokeBorder(.tint, lineWidth: lineWidth)
-    }
-
-    // MARK: Functions
-
-    private func updateDisplayedSelectionPart() {
-        if isInSelection {
-            displayedSelectionPart = selectionPart
-        }
-    }
-
-    private var selectionPart: SelectionPart {
-        if isFirstInSelection, isLastInSelection {
-            .single
-        } else if isFirstInSelection {
-            .first
-        } else if isLastInSelection {
-            .last
-        } else if isInSelection {
-            .middle
-        } else {
-            .none
-        }
-    }
-
-    private func borderOpacity(for part: SelectionPart) -> Double {
-        renderedSelectionPart == part ? 1 : 0
-    }
-
-    private var renderedSelectionPart: SelectionPart {
-        isInSelection ? selectionPart : displayedSelectionPart
-    }
-
-    private var lineWidth: CGFloat {
-        isInSelection ? maxLineWidth : .zero
-    }
-
-    private enum SelectionPart {
-        case none
-        case single
-        case first
-        case middle
-        case last
     }
 }
 

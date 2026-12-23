@@ -141,13 +141,17 @@ public struct LuminareSection<Header, Content, Footer>: View where Header: View,
 }
 
 private struct SectionContentClipModifier: ViewModifier {
+    @Environment(\.luminareCornerRadii) private var cornerRadii
+    @Environment(\.luminareBorderedStates) private var borderedStates
     let isClipped: Bool
 
     func body(content: Content) -> some View {
-        if isClipped {
-            content.clipped()
-        } else {
+        if !isClipped {
             content
+        } else if borderedStates.contains(.normal) {
+            content.clipShape(.rect(cornerRadii: cornerRadii).inset(by: 1))
+        } else {
+            content.clipped()
         }
     }
 }

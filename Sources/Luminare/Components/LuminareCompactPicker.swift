@@ -96,16 +96,18 @@ public struct LuminareCompactPicker<Content, V>: View where Content: View, V: Ha
 
         @Namespace private var namespace
 
+        private static var spacing: CGFloat { 4 }
+
         var body: some View {
             ProposedHeightLayout(minimumHeight: minHeight) {
-                HStack(spacing: 4) {
+                HStack(spacing: Self.spacing) {
                     ForEach(Array(children.enumerated()), id: \.offset) { index, child in
                         if let value = child.id(as: V.self) {
-                            let nextValue: V? = if index < children.count - 1 {
-                                children[index + 1].id(as: V.self)
-                            } else {
-                                nil
-                            }
+                            let isSelected = selection == value
+                            let extendLeading = hasDividers && index > 0 &&
+                                (isSelected || children[index - 1].id(as: V.self) == selection)
+                            let extendTrailing = hasDividers && index < children.count - 1 &&
+                                (isSelected || children[index + 1].id(as: V.self) == selection)
                             SegmentedKnob(
                                 child: child,
                                 namespace: namespace,
@@ -113,16 +115,17 @@ public struct LuminareCompactPicker<Content, V>: View where Content: View, V: Ha
                                 selection: $selection,
                                 value: value,
                                 index: index,
-                                maxIndex: children.count - 1
+                                maxIndex: children.count - 1,
+                                extendLeading: extendLeading,
+                                extendTrailing: extendTrailing
                             )
-                            .foregroundStyle(selection == value ? .primary : .secondary)
+                            .foregroundStyle(isSelected ? .primary : .secondary)
                             .zIndex(1)
 
-                            if hasDividers,
-                               child.id != children.last?.id {
+                            if hasDividers, index < children.count - 1 {
                                 Divider()
                                     .frame(height: minHeight / 2)
-                                    .opacity(selection == value || selection == nextValue ? 0 : 1)
+                                    .opacity(extendTrailing ? 0 : 1)
                                     .zIndex(0)
                             }
                         }
@@ -184,6 +187,8 @@ public struct LuminareCompactPicker<Content, V>: View where Content: View, V: Ha
             var value: V
             var index: Int
             var maxIndex: Int
+            var extendLeading: Bool
+            var extendTrailing: Bool
 
             @State private var isHovering: Bool = false
 
@@ -203,13 +208,10 @@ public struct LuminareCompactPicker<Content, V>: View where Content: View, V: Ha
                 .background {
                     Group {
                         if selection == value {
-                            knob()
-                                .matchedGeometryEffect(
-                                    id: "knob", in: namespace
-                                )
+                            knob
+                                .matchedGeometryEffect(id: "knob", in: namespace)
                         } else if isHovering {
-                            UnevenRoundedRectangle(cornerRadii: constrainedCornerRadii)
-                                .foregroundStyle(.quinary)
+                            knob
                         }
                     }
                 }
@@ -232,9 +234,13 @@ public struct LuminareCompactPicker<Content, V>: View where Content: View, V: Ha
                 )
             }
 
-            private func knob() -> some View {
+            private var knob: some View {
                 UnevenRoundedRectangle(cornerRadii: constrainedCornerRadii)
-                    .foregroundStyle(isHovering ? .quaternary : .quinary)
+                    .foregroundStyle(selection == value && isHovering ? .quaternary : .quinary)
+                    // Each fill reclaims half a spacing unit beside a hidden divider.
+                    .padding(.leading, extendLeading ? -SegmentedVariadic.spacing / 2 : 0)
+                    .padding(.trailing, extendTrailing ? -SegmentedVariadic.spacing / 2 : 0)
+                    .allowsHitTesting(false)
             }
         }
     }
