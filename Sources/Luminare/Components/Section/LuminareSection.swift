@@ -12,6 +12,10 @@ public enum LuminareSectionLayout: Hashable, Equatable, Codable, Sendable {
     case stacked
 }
 
+extension EnvironmentValues {
+    @Entry var luminarePinsSectionHeaders = false
+}
+
 // MARK: - Section
 
 /// A stylized content wrapper with a header and a footer.
@@ -22,6 +26,7 @@ public struct LuminareSection<Header, Content, Footer>: View where Header: View,
     @Environment(\.luminareBorderedStates) private var borderedStates
     @Environment(\.luminareHasDividers) private var hasDividers
     @Environment(\.luminareSectionLayout) private var layout
+    @Environment(\.luminarePinsSectionHeaders) private var pinsHeader
     @Environment(\.luminareSectionMaxWidth) private var maxWidth
 
     // MARK: Fields
@@ -77,8 +82,17 @@ public struct LuminareSection<Header, Content, Footer>: View where Header: View,
         case .section:
             Section {
                 wrappedContent()
+                    .environment(\.luminarePinsSectionHeaders, false)
+                    .environment(\.luminareSectionLayout, pinsHeader ? .stacked : layout)
             } header: {
-                wrappedHeader()
+                if pinsHeader, showHeader {
+                    wrappedHeader()
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.top, headerSpacing)
+                        .background(.bar)
+                } else {
+                    wrappedHeader()
+                }
             } footer: {
                 wrappedFooter()
             }
