@@ -56,6 +56,75 @@ struct LuminareWindowSizingTests {
         let table = try #require(tableView(in: host))
         #expect(table.selectedRowIndexes == IndexSet(integer: 1))
         #expect(table.selectionHighlightStyle == .none)
+        for index in 0..<3 {
+            #expect(table.rowView(atRow: index, makeIfNecessary: false) != nil)
+        }
+    }
+
+    @Test(arguments: [40, 244])
+    func preselectionSurvivesScrollingToLastRow(count: Int) async throws {
+        _ = NSApplication.shared
+        let initial: Set<Int> = [0, count - 1]
+        var selected = initial
+        let host = NSHostingView(rootView: LuminareForm(pinsSectionHeaders: true) {
+            LuminareSection("Applications") {
+                LuminareList(
+                    items: .constant(Array(0..<count)),
+                    selection: Binding(get: { selected }, set: { selected = $0 }),
+                    id: \.self
+                ) { item in
+                    Text(verbatim: "\(item.wrappedValue)")
+                }
+            }
+        })
+        let window = NSWindow(
+            contentRect: .init(x: 0, y: 0, width: 300, height: 240),
+            styleMask: .titled,
+            backing: .buffered,
+            defer: false
+        )
+        window.contentView = host
+        host.layoutSubtreeIfNeeded()
+        let table = try #require(tableView(in: host))
+        #expect(table.rowView(atRow: 0, makeIfNecessary: false) != nil)
+        let scroll = try #require(table.enclosingScrollView?.enclosingScrollView)
+        let document = try #require(scroll.documentView)
+
+        // Let any first-layout selection write reach the binding before exposing the last row.
+        await withCheckedContinuation { continuation in
+            DispatchQueue.main.async { continuation.resume() }
+        }
+        #expect(selected == initial)
+        scroll.contentView.scroll(to: CGPoint(x: 0, y: document.bounds.height - scroll.contentSize.height))
+        scroll.reflectScrolledClipView(scroll.contentView)
+        host.layoutSubtreeIfNeeded()
+        #expect(table.selectedRowIndexes == IndexSet(initial))
+    }
+
+    @Test(arguments: [198, 199, 244])
+    func listWithMarginsHasAllRowsAndSelectionOnFirstLayout(count: Int) throws {
+        _ = NSApplication.shared
+        let host = NSHostingView(rootView: LuminareList(
+            items: .constant(Array(0..<count)),
+            selection: .constant([1]),
+            id: \.self
+        ) { item in
+            Text(verbatim: "\(item.wrappedValue)")
+        }
+        .luminareContentMargins(.top, 6)
+        .luminareContentMargins(.bottom, 10))
+        let window = NSWindow(
+            contentRect: .init(x: 0, y: 0, width: 300, height: 240),
+            styleMask: .titled,
+            backing: .buffered,
+            defer: false
+        )
+        window.contentView = host
+        host.layoutSubtreeIfNeeded()
+
+        let table = try #require(tableView(in: host))
+        #expect(table.numberOfRows == count + 2)
+        #expect(table.selectedRowIndexes == IndexSet(integer: 2))
     }
 
     @Test(arguments: [0, 39, nil] as [Int?], [false, true])
@@ -84,6 +153,7 @@ struct LuminareWindowSizingTests {
         host.layoutSubtreeIfNeeded()
 
         let table = try #require(tableView(in: host))
+        #expect(table.numberOfRows == count)
         let inner = try #require(table.enclosingScrollView)
         #expect(inner.bounds.height == CGFloat(count) * rowHeight)
         let scroll = try #require(inner.enclosingScrollView)

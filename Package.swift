@@ -16,7 +16,6 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/apple/swift-docc-plugin", from: "1.0.0"),
         .package(url: "https://github.com/lorenzofiamingo/swiftui-variadic-views", from: "1.0.0"),
-        .package(url: "https://github.com/siteline/swiftui-introspect", from: "1.0.0"),
         .package(url: "https://github.com/MrKai77/Haze", branch: "main")
     ],
     targets: [
@@ -24,7 +23,6 @@ let package = Package(
             name: "Luminare",
             dependencies: [
                 .product(name: "VariadicViews", package: "swiftui-variadic-views"),
-                .product(name: "SwiftUIIntrospect", package: "swiftui-introspect"),
                 .product(name: "Haze", package: "Haze")
             ]
         ),

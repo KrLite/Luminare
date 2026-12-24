@@ -96,6 +96,10 @@ struct LuminareSectionStackChildView: View {
         let disablesInnerPadding = child[LuminareSectionStackDisableInnerPaddingTrait.self]
 
         child
+            .luminareRoundingBehavior(
+                top: disablesInnerPadding && isFirstChild ? true : nil,
+                bottom: disablesInnerPadding && isLastChild ? true : nil
+            )
             .compositingGroup()
             .padding(disablesInnerPadding ? 0 : innerPadding)
             .padding(.top, isFirstChild ? 1 : 0)

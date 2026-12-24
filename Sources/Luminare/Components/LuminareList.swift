@@ -6,7 +6,6 @@
 //
 
 import SwiftUI
-@_spi(Advanced) import SwiftUIIntrospect
 
 // MARK: - List
 
@@ -36,10 +35,11 @@ public struct LuminareList<ContentA, ContentB, V, ID>: View
     @ViewBuilder private var content: (Binding<V>) -> ContentA,
                              emptyView: () -> ContentB
 
+    @State private var hasLoadedRows = false
     @State private var animateSelection = true
     @State private var hasPendingKeyboardSelectionChange = false
     @State private var keyboardMonitorID: UUID = .init()
-    @State private var scrollViewReference = WeakScrollViewReference()
+    @State private var tableReference = ListTableReference()
 
     // MARK: Initializers
 
@@ -91,29 +91,34 @@ public struct LuminareList<ContentA, ContentB, V, ID>: View
             if items.isEmpty {
                 emptyView()
             } else {
-                let scrollsMargins = !hasFixedHeight && (contentMarginsTop > 0 || contentMarginsBottom > 0)
+                let topSpacer = !hasFixedHeight && contentMarginsTop > 0
+                let bottomSpacer = !hasFixedHeight && contentMarginsBottom > 0
+                let scrollsMargins = topSpacer || bottomSpacer
+                // AppKit reenters its height delegate when the first insert exceeds 200 native rows.
+                // Start with one real row and supply the rest synchronously before the first draw.
+                let rowCount = items.count + (topSpacer ? 1 : 0) + (bottomSpacer ? 1 : 0)
+                let seedFirstRow = rowCount > 200 && !hasLoadedRows
                 List(selection: $internalSelection) {
-                    if scrollsMargins, contentMarginsTop > 0 {
+                    if topSpacer {
                         Spacer().frame(height: contentMarginsTop)
                     }
 
-                    ForEach($items, id: keyPath, content: listItem)
-                        .onMove { indices, newOffset in
-                            withAnimation(animation) {
-                                items.move(
-                                    fromOffsets: indices,
-                                    toOffset: newOffset
-                                )
-                            }
+                    ForEach(seedFirstRow ? .constant([items[0]]) : $items, id: keyPath) { item in
+                        listItem(for: seedFirstRow ? $items[0] : item)
+                    }
+                    .onMove { indices, newOffset in
+                        withAnimation(animation) {
+                            items.move(fromOffsets: indices, toOffset: newOffset)
                         }
-                        .listRowBackground(Color.clear)
-                        .listRowSeparator(.hidden)
-                        .listRowInsets(.init())
-                        .padding(.horizontal, -10)
-                        .padding(.leading, contentMarginsLeading)
-                        .padding(.trailing, contentMarginsTrailing)
+                    }
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                    .listRowInsets(.init())
+                    .padding(.horizontal, -10)
+                    .padding(.leading, contentMarginsLeading)
+                    .padding(.trailing, contentMarginsTrailing)
 
-                    if scrollsMargins, contentMarginsBottom > 0 {
+                    if bottomSpacer {
                         Spacer().frame(height: contentMarginsBottom)
                     }
                 }
@@ -125,18 +130,22 @@ public struct LuminareList<ContentA, ContentB, V, ID>: View
                 .listStyle(.plain)
                 .scrollContentBackground(.hidden)
                 .scrollDisabled(hasFixedHeight)
-                .introspect(.list, on: .macOS(.v13...)) { tableView in
-                    tableView.selectionHighlightStyle = .none
-                    scrollViewReference.view = tableView.enclosingScrollView
-                }
+                .background { ListTableMarker(tableReference, edge: .start) }
+                .overlay { ListTableMarker(tableReference, edge: .end) }
                 .frame(height: fixedHeight.map { min(totalHeight, $0) }, alignment: .top)
+                .onAppear {
+                    guard !hasLoadedRows else { return }
+                    var transaction = Transaction()
+                    transaction.disablesAnimations = true
+                    withTransaction(transaction) { hasLoadedRows = true }
+                }
             }
         }
         // Only adding, removing and reordering rows animate; edits to a row's contents update in place
         .animation(animation, value: items.map { $0[keyPath: keyPath] })
         // Scrolling stops once the rows fit, so removing rows while scrolled down would leave them offset
         .onChange(of: hasFixedHeight) { fits in
-            guard fits, let scrollView = scrollViewReference.view else { return }
+            guard fits, let scrollView = tableReference.table?.enclosingScrollView else { return }
             let top = NSPoint(x: 0, y: -scrollView.contentInsets.top)
             NSAnimationContext.runAnimationGroup { _ in
                 scrollView.contentView.animator().setBoundsOrigin(top)
@@ -147,6 +156,7 @@ public struct LuminareList<ContentA, ContentB, V, ID>: View
         }
         .onChange(of: items) { _ in
             guard !items.isEmpty else {
+                hasLoadedRows = false
                 setSelection([])
                 return
             }
@@ -199,13 +209,6 @@ public struct LuminareList<ContentA, ContentB, V, ID>: View
             animateSelection: animateSelection,
             content: content
         )
-        .background {
-            // List introspection can run after the first draw, leaving preselected rows highlighted twice.
-            if scrollViewReference.view == nil, internalSelection.contains(item.wrappedValue) {
-                InitialSelectionHighlightSuppressor()
-                    .frame(width: 0, height: 0)
-            }
-        }
         .disabled(isDisabled)
         .animation(animation, value: isDisabled)
     }
@@ -467,21 +470,4 @@ private struct ListPreview<V>: View where V: Hashable & Comparable {
         }
         .luminareListFixedHeight(until: 315)
     }
-}
-
-private struct InitialSelectionHighlightSuppressor: NSViewRepresentable {
-    final class RowView: NSView {
-        override func viewDidMoveToWindow() {
-            super.viewDidMoveToWindow()
-            guard window != nil, let table = enclosingScrollView?.documentView as? NSTableView else { return }
-            table.selectionHighlightStyle = .none
-        }
-    }
-
-    func makeNSView(context _: Context) -> RowView { RowView() }
-    func updateNSView(_: RowView, context _: Context) {}
-}
-
-private final class WeakScrollViewReference {
-    weak var view: NSScrollView?
 }
