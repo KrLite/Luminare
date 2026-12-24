@@ -58,6 +58,53 @@ struct LuminareWindowSizingTests {
         #expect(table.selectionHighlightStyle == .none)
     }
 
+    @Test(arguments: [0, 39, nil] as [Int?], [false, true])
+    func lastRowFitsWhenScrollingToEndOfForm(preselected: Int?, pageByPage: Bool) throws {
+        _ = NSApplication.shared
+        let count = preselected == nil ? 244 : 40
+        let rowHeight: CGFloat = preselected == nil ? 36 : 50
+        let selection = Set([preselected].compactMap { $0 })
+        let host = NSHostingView(rootView: LuminareForm(pinsSectionHeaders: true) {
+            LuminareSection("Applications") {
+                LuminareList(items: .constant(Array(0..<count)), selection: .constant(selection), id: \.self) { item in
+                    Text(verbatim: "\(item.wrappedValue)")
+                }
+                .luminareListItemHeight(rowHeight)
+                .luminareContentMargins(.top, preselected == nil ? 6 : 0)
+                .luminareContentMargins(.bottom, preselected == nil ? 10 : 0)
+            }
+        })
+        let window = NSWindow(
+            contentRect: .init(x: 0, y: 0, width: 300, height: 240),
+            styleMask: .titled,
+            backing: .buffered,
+            defer: false
+        )
+        window.contentView = host
+        host.layoutSubtreeIfNeeded()
+
+        let table = try #require(tableView(in: host))
+        let inner = try #require(table.enclosingScrollView)
+        #expect(inner.bounds.height == CGFloat(count) * rowHeight)
+        let scroll = try #require(inner.enclosingScrollView)
+        let document = try #require(scroll.documentView)
+        let end = document.bounds.height - scroll.contentSize.height
+        try #require(end > 0)
+        let step = pageByPage ? scroll.contentSize.height : end
+        for offset in stride(from: step, to: end + step, by: step) {
+            scroll.contentView.scroll(to: CGPoint(x: 0, y: min(offset, end)))
+            scroll.reflectScrolledClipView(scroll.contentView)
+            host.layoutSubtreeIfNeeded()
+        }
+
+        let last = table.rect(ofRow: count - 1)
+        #expect(last.minY == CGFloat(count - 1) * rowHeight)
+        #expect(last.height == rowHeight)
+        #expect(table.visibleRect.minY > 0)
+        #expect(table.visibleRect.maxY == last.maxY)
+        #expect(table.selectedRowIndexes == IndexSet(selection))
+    }
+
     private func tableView(in view: NSView) -> NSTableView? {
         if let table = view as? NSTableView { return table }
         for child in view.subviews {

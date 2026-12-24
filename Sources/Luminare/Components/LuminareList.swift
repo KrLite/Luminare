@@ -91,10 +91,10 @@ public struct LuminareList<ContentA, ContentB, V, ID>: View
             if items.isEmpty {
                 emptyView()
             } else {
+                let scrollsMargins = !hasFixedHeight && (contentMarginsTop > 0 || contentMarginsBottom > 0)
                 List(selection: $internalSelection) {
-                    if contentMarginsTop > 0 {
-                        Spacer()
-                            .frame(height: contentMarginsTop)
+                    if scrollsMargins, contentMarginsTop > 0 {
+                        Spacer().frame(height: contentMarginsTop)
                     }
 
                     ForEach($items, id: keyPath, content: listItem)
@@ -113,11 +113,14 @@ public struct LuminareList<ContentA, ContentB, V, ID>: View
                         .padding(.leading, contentMarginsLeading)
                         .padding(.trailing, contentMarginsTrailing)
 
-                    if contentMarginsBottom > 0 {
-                        Spacer()
-                            .frame(height: contentMarginsBottom)
+                    if scrollsMargins, contentMarginsBottom > 0 {
+                        Spacer().frame(height: contentMarginsBottom)
                     }
                 }
+                // AppKit estimates unseen rows from this value. Keep fixed margins out of the row count.
+                .environment(\.defaultMinListRowHeight, ifNotNil: scrollsMargins ? nil : itemHeight)
+                .padding(.top, scrollsMargins ? 0 : contentMarginsTop)
+                .padding(.bottom, scrollsMargins ? 0 : contentMarginsBottom)
                 .frame(maxHeight: .infinity, alignment: .top)
                 .listStyle(.plain)
                 .scrollContentBackground(.hidden)
