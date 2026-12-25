@@ -9,11 +9,11 @@ import SwiftUI
 
 // MARK: - RGB Input Field
 
-struct RGBInputField<Label>: View where Label: View {
+struct RGBInputField: View {
     // MARK: Fields
 
     @Binding var value: Double // [0, 255]
-    @ViewBuilder var label: () -> Label
+    var label: () -> Text
     var color: (Double) -> Color? = { _ in nil }
 
     // MARK: Body
@@ -34,26 +34,25 @@ struct RGBInputField<Label>: View where Label: View {
                     .frame(width: 135, height: 32)
                     .luminareTint(overridingWith: .primary)
                 } label: {
-                    LuminareTextField(
-                        "", value: .init($value),
-                        format: .number.precision(.integerAndFractionLength(
-                            integerLimits: 1...3,
-                            fractionLimits: 0...2
-                        ))
-                    )
                     // A field being typed in stays primary, unlike a tool tip's usual label
-                    .foregroundStyle(.primary)
+                    field.foregroundStyle(.primary)
                 }
             } else {
-                LuminareTextField(
-                    "", value: .init($value),
-                    format: .number.precision(.integerAndFractionLength(
-                        integerLimits: 1...3,
-                        fractionLimits: 0...2
-                    ))
-                )
+                field
             }
         }
+    }
+
+    private var field: some View {
+        LuminareTextField(
+            value: .init($value),
+            format: .number.precision(.integerAndFractionLength(
+                integerLimits: 1...3,
+                fractionLimits: 0...2
+            )),
+            prompt: Text(verbatim: ""),
+            label: label
+        )
     }
 }
 

@@ -112,6 +112,7 @@ public struct LuminareTextField<Label, F>: View where Label: View, F: ParseableF
     public var body: some View {
         TextField(value: $value, format: format, prompt: prompt, label: label)
             .textFieldStyle(.plain)
+            .luminareAccessibilityLabel(label)
             .padding(.horizontal, horizontalPadding)
             .luminareContentSize(contentMode: .fill, hasFixedHeight: true)
             .luminareSurface(style: .flat)

@@ -230,6 +230,7 @@ public struct LuminareCompactPicker<Content, V>: View where Content: View, V: Ha
                         .padding(.horizontal, 12)
                 }
                 .buttonStyle(.borderless)
+                .accessibilityAddTraits(selection == value ? .isSelected : [])
                 .frame(minHeight: minHeight - 8, maxHeight: .infinity)
                 .onHover { isHovering = $0 }
                 .background {

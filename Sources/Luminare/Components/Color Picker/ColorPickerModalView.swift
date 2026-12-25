@@ -230,6 +230,7 @@ struct ColorPickerModalView: View {
         } label: {
             Image(systemName: "eyedropper.halffull")
         }
+        .accessibilityLabel("Sample Screen Color")
         .luminareContentSize(
             aspectRatio: 1.0,
             contentMode: .fit,

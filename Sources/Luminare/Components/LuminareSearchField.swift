@@ -31,6 +31,7 @@ public struct LuminareSearchField: View {
         HStack(spacing: spacing) {
             TextField(text: $text, prompt: prompt) { title }
                 .textFieldStyle(.plain)
+                .accessibilityLabel(title)
                 .focused($isFocused)
                 .onExitCommand {
                     if text.isEmpty {
@@ -64,7 +65,7 @@ public struct LuminareSearchField: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             }
             .keyboardShortcut("f", modifiers: .command)
-            .accessibilityLabel(title)
+            .accessibilityHidden(true)
         }
         .buttonStyle(.luminareIcon)
         .modifier(ToolbarControlSurface())

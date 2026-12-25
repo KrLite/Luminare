@@ -87,6 +87,16 @@ struct ColorSaturationBrightnessView: View {
                 }
             }
         }
+        .accessibilityRepresentation {
+            VStack {
+                Slider(value: $selectedColor.saturation, in: 0...1)
+                    .accessibilityLabel("Saturation")
+                    .accessibilityValue(Text(selectedColor.saturation, format: .percent.precision(.fractionLength(0))))
+                Slider(value: $selectedColor.brightness, in: 0...1)
+                    .accessibilityLabel("Brightness")
+                    .accessibilityValue(Text(selectedColor.brightness, format: .percent.precision(.fractionLength(0))))
+            }
+        }
     }
 
     // MARK: Functions

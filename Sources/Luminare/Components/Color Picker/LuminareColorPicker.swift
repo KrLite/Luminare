@@ -143,6 +143,8 @@ public struct LuminareColorPicker<F>: View
                     bottomTrailing: true
                 )
                 .luminareSurfaceStyle(.flat)
+                .accessibilityLabel("Choose Color")
+                .accessibilityValue(Text(verbatim: color.toHex()))
                 .luminareModal(isPresented: $isColorPickerPresented) {
                     VStack {
                         ColorPickerModalView(

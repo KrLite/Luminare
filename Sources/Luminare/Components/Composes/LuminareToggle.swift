@@ -55,6 +55,7 @@ public struct LuminareToggle<Label>: View where Label: View {
             Toggle("", isOn: $value)
                 .labelsHidden()
                 .toggleStyle(.switch)
+                .luminareAccessibilityLabel(label)
                 .controlSize(controlSize.proposal ?? .small)
         } label: {
             HStack(spacing: 4) {

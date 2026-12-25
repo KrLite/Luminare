@@ -10,7 +10,25 @@ import VariadicViews
 
 // MARK: - Internal
 
+// An auxiliary action belongs to the visible label, not to the control's spoken name.
+private struct AccessibilityLabelButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.accessibilityHidden(true)
+    }
+}
+
 extension View {
+    // Name the interactive child, not the entire row (which may include other controls).
+    @ViewBuilder func luminareAccessibilityLabel<Label: View>(_ label: @escaping () -> Label) -> some View {
+        if Label.self == Text.self, let title = label() as? Text {
+            accessibilityLabel(title)
+        } else if #available(macOS 15.0, *) {
+            accessibilityLabel { _ in label().buttonStyle(AccessibilityLabelButtonStyle()) }
+        } else {
+            self
+        }
+    }
+
     /// Assigns the specified environment value, if not nil
     @ViewBuilder func environment<V>(
         _ keyPath: WritableKeyPath<EnvironmentValues, V>,

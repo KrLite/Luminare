@@ -19,24 +19,30 @@ public struct LuminareTextEditor: View {
     // MARK: Fields
 
     @Binding private var text: String
+    private let fieldLabel: Text?
     @Binding private var selection: Any? // Handle os versions below macOS 15.0
     @State private var containerSize: CGSize = .zero
 
     // MARK: Initializers
 
+    /// `accessibilityLabel` names the editable text area inside the scroll view.
     public init(
-        text: Binding<String>
+        text: Binding<String>,
+        accessibilityLabel: Text? = nil
     ) {
         self._text = text
+        self.fieldLabel = accessibilityLabel
         self._selection = .constant(nil)
     }
 
     @available(macOS 15.0, *)
     public init(
         text: Binding<String>,
-        selection: Binding<TextSelection?>
+        selection: Binding<TextSelection?>,
+        accessibilityLabel: Text? = nil
     ) {
         self._text = text
+        self.fieldLabel = accessibilityLabel
         self._selection = Binding {
             selection.wrappedValue
         } set: { newValue in
@@ -53,14 +59,10 @@ public struct LuminareTextEditor: View {
     public var body: some View {
         ScrollView {
             Group {
-                if #available(macOS 15.0, *) {
-                    TextEditor(text: $text, selection: strongTypedSelection)
-                        .textEditorStyle(.plain)
-                } else if #available(macOS 14.0, *) {
-                    TextEditor(text: $text)
-                        .textEditorStyle(.plain)
+                if let fieldLabel {
+                    editor.accessibilityLabel(fieldLabel)
                 } else {
-                    TextEditor(text: $text)
+                    editor
                 }
             }
             .scrollDisabled(true)
@@ -76,6 +78,18 @@ public struct LuminareTextEditor: View {
             proxy.size
         } action: { newValue in
             containerSize = newValue
+        }
+    }
+
+    @ViewBuilder private var editor: some View {
+        if #available(macOS 15.0, *) {
+            TextEditor(text: $text, selection: strongTypedSelection)
+                .textEditorStyle(.plain)
+        } else if #available(macOS 14.0, *) {
+            TextEditor(text: $text)
+                .textEditorStyle(.plain)
+        } else {
+            TextEditor(text: $text)
         }
     }
 

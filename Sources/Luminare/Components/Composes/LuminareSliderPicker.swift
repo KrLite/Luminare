@@ -352,8 +352,8 @@ public struct LuminareSliderPicker<Label, Content, V>: View where Label: View, C
         return current < previous
     }
 
-    private func sliderView() -> some View {
-        Slider(
+    @ViewBuilder private func sliderView() -> some View {
+        let slider = Slider(
             value: Binding<Double>(
                 get: {
                     Double(options.firstIndex(of: selection) ?? 0)
@@ -373,6 +373,14 @@ public struct LuminareSliderPicker<Label, Content, V>: View where Label: View, C
         }
         .disabled(options.count < 2)
         .onHover { isSliderHovering = $0 }
+        .luminareAccessibilityLabel(label)
+
+        // The slider's numeric index is not the value displayed by a text option.
+        if Content.self == Text.self, let title = content(selection) as? Text {
+            slider.accessibilityValue(title)
+        } else {
+            slider
+        }
     }
 
     private func textBoxView() -> some View {

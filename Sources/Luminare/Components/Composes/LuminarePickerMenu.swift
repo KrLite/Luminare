@@ -67,7 +67,8 @@ public struct LuminarePickerMenu<Label, Option, Item>: View
 
     public var body: some View {
         LuminareCompose {
-            Menu {
+            let selected = itemToView(selection)
+            let menu = Menu {
                 ForEach(items, id: \.self) { item in
                     Toggle(isOn: Binding(
                         get: { selection == item },
@@ -82,9 +83,10 @@ public struct LuminarePickerMenu<Label, Option, Item>: View
                 }
             } label: {
                 HStack(spacing: 8) {
-                    itemToView(selection)
+                    selected
 
                     Image(systemName: "chevron.up.chevron.down")
+                        .accessibilityHidden(true)
                         .font(.caption2)
                         .padding(4)
                         .luminareSurface()
@@ -96,6 +98,13 @@ public struct LuminarePickerMenu<Label, Option, Item>: View
             .buttonStyle(.plain)
             .menuIndicator(.hidden)
             .fixedSize()
+
+            if let title = selected as? Text {
+                menu.luminareAccessibilityLabel(label)
+                    .accessibilityValue(title)
+            } else {
+                menu
+            }
         } label: {
             label()
         }

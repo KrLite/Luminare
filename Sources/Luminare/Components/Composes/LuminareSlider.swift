@@ -408,6 +408,7 @@ public struct LuminareSlider<Label, Content, V, F>: View
             tickStorage: sliderTickStorage,
             onEditingChanged: handleEditingChanged
         )
+        .luminareAccessibilityLabel(label)
         .onHover { isSliderHovering = $0 }
     }
 
@@ -424,6 +425,7 @@ public struct LuminareSlider<Label, Content, V, F>: View
                         }
                         .labelsHidden()
                         .textFieldStyle(.plain)
+                        .luminareAccessibilityLabel(label)
                         .focused($focusedField, equals: .textbox)
                         .onSubmit(commit)
                         .onExitCommand(perform: discard)
@@ -451,6 +453,8 @@ public struct LuminareSlider<Label, Content, V, F>: View
                     content(.init(textView))
                 }
                 .buttonStyle(.plain)
+                .luminareAccessibilityLabel(label)
+                .accessibilityValue(Text(verbatim: format.format(value)))
             }
         }
         .frame(maxWidth: hugsText ? nil : .infinity)

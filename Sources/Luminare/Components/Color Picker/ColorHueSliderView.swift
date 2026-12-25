@@ -86,6 +86,11 @@ struct ColorHueSliderView: View {
             }
         }
         .frame(height: sliderHeight)
+        .accessibilityRepresentation {
+            Slider(value: $selectedColor.hue, in: 0...1)
+                .accessibilityLabel("Hue")
+                .accessibilityValue(Text("\(Int((selectedColor.hue * 360).rounded()))°"))
+        }
     }
 
     // MARK: Handle Geometry

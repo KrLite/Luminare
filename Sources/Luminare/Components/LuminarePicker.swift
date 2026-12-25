@@ -137,6 +137,7 @@ public struct LuminarePicker<Content, V>: View where Content: View, V: Equatable
                         content(element)
                     }
                 }
+                .accessibilityAddTraits(internalSelection == element ? .isSelected : [])
                 .disabled(isDisabled(element))
             } else {
                 Color.clear
