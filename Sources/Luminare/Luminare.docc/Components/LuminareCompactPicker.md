@@ -37,7 +37,6 @@
                 Group {
                     // Content
                 }
-                .id(element)
             }
         }
         .luminareCompactPickerStyle(.segmented)
@@ -45,10 +44,7 @@
     }
     
     @Column(size: 3) {
-        However, when using a segment styled ``LuminareCompactPicker``, it's worth mentioning that the `id` of each element needs to be `self`, in order to expose the inner value to the picker.
-        
-        In most cases, it can be done using `id: \.self` key path in a `ForEach`.
-        However, it's safer to manually bind each inner value to its content using the `id()` modifier.
+        Use `ForEach(data, id: \.self)` when each element is a selection value. Each iteration should produce one label, which can use `if` or `switch` inside a `Group`. For individually declared segments, use `.id(value)`.
     }
 }
 

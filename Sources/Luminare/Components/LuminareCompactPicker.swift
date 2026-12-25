@@ -69,15 +69,25 @@ public struct LuminareCompactPicker<Content, V>: View where Content: View, V: Ha
                     .luminareSurface(isHovering: isHovering, style: .flat)
                     .luminareFilledStates(.all)
             case .segmented:
-                UnaryVariadicView(content()) { children in
-                    SegmentedVariadic(
-                        children: children,
-                        isHovering: isHovering,
-                        selection: $selection
-                    )
+                let labels = content()
+                UnaryVariadicView(labels) { children in
+                    let identified = children.compactMap { Segment(child: $0) }
+                    if identified.count == children.count {
+                        segments(identified)
+                    } else if #available(macOS 15.0, *) {
+                        // Conditional labels can have a structural ID. ForEach still supplies
+                        // the selection tag on the original subview, before variadic extraction.
+                        Group(subviews: labels) { subviews in
+                            segments(zip(children, subviews).compactMap { child, subview in
+                                Segment(child: child, tag: subview.containerValues.tag(for: V.self))
+                            })
+                        }
+                    } else {
+                        Picker("", selection: $selection) { labels }
+                            .labelsHidden()
+                            .pickerStyle(.segmented)
+                    }
                 }
-                .padding(.horizontal, 4)
-                .modifier(ToolbarControlSurface())
             }
         }
         .onHover { isHovering = $0 }
@@ -85,11 +95,28 @@ public struct LuminareCompactPicker<Content, V>: View where Content: View, V: Ha
 
     // MARK: - Layout
 
+    private func segments(_ segments: [Segment]) -> some View {
+        SegmentedVariadic(segments: segments, isHovering: isHovering, selection: $selection)
+            .padding(.horizontal, 4)
+            .modifier(ToolbarControlSurface())
+    }
+
+    struct Segment {
+        let child: VariadicViewChildren.Element
+        let value: V
+
+        @MainActor init?(child: VariadicViewChildren.Element, tag: @autoclosure () -> V? = nil) {
+            guard let value = child.id(as: V.self) ?? tag() else { return nil }
+            self.child = child
+            self.value = value
+        }
+    }
+
     struct SegmentedVariadic: View {
         @Environment(\.luminareMinHeight) private var minHeight
         @Environment(\.luminareHasDividers) private var hasDividers
 
-        var children: VariadicViewChildren
+        var segments: [Segment]
         var isHovering: Bool
 
         @Binding var selection: V
@@ -101,33 +128,32 @@ public struct LuminareCompactPicker<Content, V>: View where Content: View, V: Ha
         var body: some View {
             ProposedHeightLayout(minimumHeight: minHeight) {
                 HStack(spacing: Self.spacing) {
-                    ForEach(Array(children.enumerated()), id: \.offset) { index, child in
-                        if let value = child.id(as: V.self) {
-                            let isSelected = selection == value
-                            let extendLeading = hasDividers && index > 0 &&
-                                (isSelected || children[index - 1].id(as: V.self) == selection)
-                            let extendTrailing = hasDividers && index < children.count - 1 &&
-                                (isSelected || children[index + 1].id(as: V.self) == selection)
-                            SegmentedKnob(
-                                child: child,
-                                namespace: namespace,
-                                isParentHovering: isHovering,
-                                selection: $selection,
-                                value: value,
-                                index: index,
-                                maxIndex: children.count - 1,
-                                extendLeading: extendLeading,
-                                extendTrailing: extendTrailing
-                            )
-                            .foregroundStyle(isSelected ? .primary : .secondary)
-                            .zIndex(1)
+                    ForEach(segments.indices, id: \.self) { index in
+                        let segment = segments[index]
+                        let isSelected = selection == segment.value
+                        let extendLeading = hasDividers && index > 0 &&
+                            (isSelected || segments[index - 1].value == selection)
+                        let extendTrailing = hasDividers && index < segments.count - 1 &&
+                            (isSelected || segments[index + 1].value == selection)
+                        SegmentedKnob(
+                            child: segment.child,
+                            namespace: namespace,
+                            isParentHovering: isHovering,
+                            selection: $selection,
+                            value: segment.value,
+                            index: index,
+                            maxIndex: segments.count - 1,
+                            extendLeading: extendLeading,
+                            extendTrailing: extendTrailing
+                        )
+                        .foregroundStyle(isSelected ? .primary : .secondary)
+                        .zIndex(1)
 
-                            if hasDividers, index < children.count - 1 {
-                                Divider()
-                                    .frame(height: minHeight / 2)
-                                    .opacity(extendTrailing ? 0 : 1)
-                                    .zIndex(0)
-                            }
+                        if hasDividers, index < segments.count - 1 {
+                            Divider()
+                                .frame(height: minHeight / 2)
+                                .opacity(extendTrailing ? 0 : 1)
+                                .zIndex(0)
                         }
                     }
                 }
