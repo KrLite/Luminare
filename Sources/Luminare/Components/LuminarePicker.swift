@@ -25,8 +25,8 @@ public struct LuminarePicker<Content, V>: View where Content: View, V: Equatable
 
     private let innerPadding: CGFloat
 
-    private let elements2D: [[V]]
-    private let rows: Int, columns: Int
+    private let elements: [V]
+    private let columns: Int
 
     @Binding private var selectedItem: V
     @State private var internalSelection: V
@@ -50,9 +50,8 @@ public struct LuminarePicker<Content, V>: View where Content: View, V: Equatable
         innerPadding: CGFloat = 4,
         @ViewBuilder content: @escaping (V) -> Content
     ) {
-        self.elements2D = elements.slice(size: columns)
-        self.rows = elements2D.count
-        self.columns = columns
+        self.elements = elements
+        self.columns = max(1, columns)
         self.innerPadding = innerPadding
         self.content = content
 
@@ -87,20 +86,12 @@ public struct LuminarePicker<Content, V>: View where Content: View, V: Equatable
 
     public var body: some View {
         Group {
-            if isVerticallyCompact {
-                HStack(spacing: innerPadding) {
-                    ForEach(0...maxColumnIndex, id: \.self) { column in
-                        pickerButton(row: 0, column: column)
-                    }
-                }
-            } else {
+            if rows == 1 {
+                pickerRow(0)
+            } else if rows > 1 {
                 VStack(spacing: innerPadding) {
-                    ForEach(0...maxRowIndex, id: \.self) { row in
-                        HStack(spacing: innerPadding) {
-                            ForEach(0...maxColumnIndex, id: \.self) { column in
-                                pickerButton(row: row, column: column)
-                            }
-                        }
+                    ForEach(0..<rows, id: \.self) { row in
+                        pickerRow(row)
                     }
                 }
                 .frame(minHeight: 150)
@@ -121,12 +112,23 @@ public struct LuminarePicker<Content, V>: View where Content: View, V: Equatable
         .luminareTint(overridingWith: appearsActive ? tintColor : .disabledControlTextColor)
     }
 
-    @ViewBuilder private func pickerButton(
-        row: Int,
-        column: Int
-    ) -> some View {
-        Group {
-            if let element = getElement(row: row, column: column) {
+    private var rows: Int {
+        elements.isEmpty ? 0 : 1 + (elements.count - 1) / columns
+    }
+
+    private func pickerRow(_ row: Int) -> some View {
+        HStack(spacing: innerPadding) {
+            ForEach(0..<columns, id: \.self) { column in
+                pickerButton(row: row, column: column)
+            }
+        }
+    }
+
+    private func pickerButton(row: Int, column: Int) -> some View {
+        let index = row * columns + column
+        return Group {
+            if elements.indices.contains(index) {
+                let element = elements[index]
                 Button {
                     internalSelection = element
                 } label: {
@@ -144,33 +146,14 @@ public struct LuminarePicker<Content, V>: View where Content: View, V: Equatable
         }
         .luminareRoundingBehavior(
             topLeading: row == 0 && column == 0 && topLeadingRounded,
-            topTrailing: row == 0 && column == maxColumnIndex && topTrailingRounded,
-            bottomLeading: row == maxRowIndex && column == 0 && bottomLeadingRounded,
-            bottomTrailing: row == maxRowIndex && column == maxColumnIndex && bottomTrailingRounded
+            topTrailing: row == 0 && column == columns - 1 && topTrailingRounded,
+            bottomLeading: row == rows - 1 && column == 0 && bottomLeadingRounded,
+            bottomTrailing: row == rows - 1 && column == columns - 1 && bottomTrailingRounded
         )
     }
 
-    private var isVerticallyCompact: Bool {
-        rows == 1
-    }
-
-    private var maxRowIndex: Int {
-        rows - 1
-    }
-
-    private var maxColumnIndex: Int {
-        columns - 1
-    }
-
-    // MARK: Functions
-
     private func isDisabled(_ element: V) -> Bool {
         (element as? LuminareSelectionData)?.isSelectable == false
-    }
-
-    private func getElement(row: Int, column: Int) -> V? {
-        guard column < elements2D[row].count else { return nil }
-        return elements2D[row][column]
     }
 }
 

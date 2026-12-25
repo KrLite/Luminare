@@ -346,30 +346,32 @@ public struct LuminareSliderPicker<Label, Content, V>: View where Label: View, C
     }
 
     private var countsDown: Bool {
-        options.firstIndex(of: selection)! < options.firstIndex(of: lastSelection)!
+        guard selection != lastSelection,
+              let current = options.firstIndex(of: selection),
+              let previous = options.firstIndex(of: lastSelection) else { return false }
+        return current < previous
     }
 
     private func sliderView() -> some View {
         Slider(
             value: Binding<Double>(
                 get: {
-                    Double(options.firstIndex(where: { $0 == selection }) ?? 0)
+                    Double(options.firstIndex(of: selection) ?? 0)
                 },
                 set: { newIndex in
-                    let newSelection = options[Int(newIndex)]
-                    let didChange = newSelection != selection
-                    selection = newSelection
-
-                    guard didChange else { return }
-
+                    let index = Int(newIndex)
+                    guard options.indices.contains(index), options[index] != selection else { return }
+                    selection = options[index]
                     NSHapticFeedbackManager.performSliderStep()
                 }
             ),
-            in: 0...Double(options.count - 1),
+            // SwiftUI requires a positive stride even for a disabled slider.
+            in: 0...Double(max(1, options.count - 1)),
             step: 1
         ) { isEditing in
             handleEditingChanged(isEditing)
         }
+        .disabled(options.count < 2)
         .onHover { isSliderHovering = $0 }
     }
 
