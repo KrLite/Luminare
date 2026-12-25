@@ -199,7 +199,7 @@ public struct LuminareList<ContentA, ContentB, V, ID>: View
     }
 
     private func listItem(for item: Binding<V>) -> some View {
-        let isDisabled = isDisabled(item.wrappedValue)
+        let isDisabled = !isSelectable(item.wrappedValue)
 
         return LuminareListItem(
             items: $items,
@@ -224,10 +224,6 @@ public struct LuminareList<ContentA, ContentB, V, ID>: View
     }
 
     // MARK: Functions
-
-    private func isDisabled(_ element: V) -> Bool {
-        (element as? LuminareSelectionData)?.isSelectable == false
-    }
 
     private func setSelection(_ newValue: Set<V>) {
         guard internalSelection != newValue else { return }
@@ -272,6 +268,10 @@ public struct LuminareList<ContentA, ContentB, V, ID>: View
 }
 
 // MARK: - List Item
+
+private func isSelectable(_ item: some Hashable) -> Bool {
+    (item as? LuminareSelectionData)?.isSelectable != false
+}
 
 public struct LuminareListItem<Content, V>: View
     where Content: View, V: Hashable {
@@ -336,8 +336,8 @@ public struct LuminareListItem<Content, V>: View
         .background {
             let selected = isEnabled && isInSelection
             let index = selected ? items.firstIndex(of: itemValue) : nil
-            let joinsPrevious = index.map { $0 > 0 && selection.contains(items[$0 - 1]) } ?? false
-            let joinsNext = index.map { $0 + 1 < items.count && selection.contains(items[$0 + 1]) } ?? false
+            let joinsPrevious = index.map { joinsSelection(at: $0 - 1) } ?? false
+            let joinsNext = index.map { joinsSelection(at: $0 + 1) } ?? false
 
             if hasDividers, !isLast {
                 VStack {
@@ -369,6 +369,12 @@ public struct LuminareListItem<Content, V>: View
         }
         .onHover { isHovering = $0 }
         .onAppear { isHovering = false }
+    }
+
+    private func joinsSelection(at index: Int) -> Bool {
+        guard items.indices.contains(index) else { return false }
+        let neighbor = items[index]
+        return selection.contains(neighbor) && isSelectable(neighbor)
     }
 
     private var isFirst: Bool {

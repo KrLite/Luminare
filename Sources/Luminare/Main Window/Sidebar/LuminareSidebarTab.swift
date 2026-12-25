@@ -16,14 +16,13 @@ public struct LuminareSidebarTab<Tab>: View where Tab: LuminareTabItem {
     @Environment(\.luminareMinHeight) private var minHeight
     @Environment(\.luminareTintColor) private var tintColor
     @Environment(\.luminareAnimation) private var animation
-    @Environment(\.luminareAnimationFast) private var animationFast
 
     // MARK: Fields
 
     @Binding private var activeTab: Tab?
     private let tab: Tab
 
-    @State private var isActive = false
+    private var isActive: Bool { activeTab == tab }
 
     // MARK: Initializers
 
@@ -52,12 +51,7 @@ public struct LuminareSidebarTab<Tab>: View where Tab: LuminareTabItem {
                 )
         }
         .buttonStyle(SidebarButtonStyle(isActive: isActive))
-        .onAppear {
-            processActiveTab()
-        }
-        .onChange(of: activeTab) { _ in
-            processActiveTab()
-        }
+        .accessibilityAddTraits(isActive ? .isSelected : [])
     }
 
     private func titleView(for tab: Tab) -> some View {
@@ -78,12 +72,6 @@ public struct LuminareSidebarTab<Tab>: View where Tab: LuminareTabItem {
                 }
                 .padding(.trailing, tab.hasIndicator ? 4 : 0)
         }
-    }
-
-    // MARK: Functions
-
-    private func processActiveTab() {
-        isActive = activeTab == tab
     }
 }
 
