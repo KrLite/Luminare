@@ -35,8 +35,9 @@ public struct LuminareToolbarTextButtonStyle: PrimitiveButtonStyle {
         if #available(macOS 26.0, *) {
             Button(configuration)
                 .buttonBorderShape(.capsule)
-                .buttonStyle(.glass)
+                .buttonStyle(.glass(.regular.interactive()))
                 .controlSize(.large)
+                .modifier(ToolbarGlassDrag())
         } else {
             Button(configuration).buttonStyle(.luminare)
         }
@@ -62,6 +63,7 @@ public struct LuminareToolbarButtonStyle: PrimitiveButtonStyle {
             .buttonBorderShape(.circle)
             .buttonStyle(.glass(.regular.interactive()))
             .tint(.clear)
+            .modifier(ToolbarGlassDrag())
         } else {
             Button(configuration)
                 .buttonStyle(.luminare)
@@ -85,8 +87,8 @@ public struct LuminareToolbarButtonGroup<Content: View>: View {
     public var body: some View {
         if #available(macOS 26.0, *) {
             HStack(spacing: 0) { content }
-                .buttonStyle(GroupedToolbarButtonStyle())
-                .glassEffect(.regular, in: .capsule)
+                .glassEffect(.regular.interactive(), in: .capsule)
+                .modifier(ToolbarGlassDrag(grouped: true))
         } else {
             HStack(spacing: 8) { content }
                 .buttonStyle(.luminareToolbar)
@@ -95,8 +97,55 @@ public struct LuminareToolbarButtonGroup<Content: View>: View {
 }
 
 @available(macOS 26.0, *)
+private struct ToolbarGlassDrag: ViewModifier {
+    var grouped = false
+    @GestureState(resetTransaction: Transaction(animation: .snappy(duration: 0.24)))
+    private var pull: CGSize = .zero
+
+    func body(content: Content) -> some View {
+        let offset = pull
+        Group {
+            if grouped {
+                content.buttonStyle(GroupedToolbarButtonStyle(pull: $pull))
+            } else {
+                content.modifier(ToolbarDragInput(pull: $pull))
+            }
+        }
+        .visualEffect { view, proxy in
+            // Stretch the dragged edge without changing layout or the buttons' hit regions.
+            view.scaleEffect(
+                x: 1 + abs(offset.width) / max(1, proxy.size.width),
+                y: 1 + abs(offset.height) / max(1, proxy.size.height)
+            )
+            .offset(x: offset.width / 2, y: offset.height / 2)
+        }
+    }
+}
+
+@available(macOS 26.0, *)
+private struct ToolbarDragInput: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isEnabled) private var isEnabled
+    let pull: GestureState<CGSize>
+
+    func body(content: Content) -> some View {
+        content.simultaneousGesture(
+            DragGesture(minimumDistance: 1, coordinateSpace: .global)
+                .updating(pull) { value, state, _ in
+                    let delta = value.translation
+                    let resistance = 4 / (16 + hypot(delta.width, delta.height))
+                    state = CGSize(width: delta.width * resistance, height: delta.height * resistance)
+                },
+            isEnabled: isEnabled && !reduceMotion
+        )
+    }
+}
+
+@available(macOS 26.0, *)
 private struct GroupedToolbarButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
+    @State private var isHovering = false
+    let pull: GestureState<CGSize>
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -105,10 +154,13 @@ private struct GroupedToolbarButtonStyle: ButtonStyle {
             .frame(width: 36, height: 36)
             .contentShape(.rect)
             .background {
-                if configuration.isPressed {
-                    Circle().fill(.quaternary)
-                }
+                Circle()
+                    .inset(by: 4)
+                    .fill(.primary.opacity(configuration.isPressed ? 0.14 : 0.08))
+                    .opacity(isEnabled && (configuration.isPressed || isHovering) ? 1 : 0)
             }
+            .onHover { isHovering = $0 }
             .opacity(isEnabled ? 1 : 0.5)
+            .modifier(ToolbarDragInput(pull: pull))
     }
 }
