@@ -143,6 +143,8 @@ public struct LuminareSection<Header, Content, Footer>: View where Header: View,
         .environment(\.luminarePinsSectionHeaders, false)
         .luminareSectionLayout(.stacked)
         .luminareCornerRadii(radii)
+        // Keep the mask as wide as the header even when the last row disappears.
+        .frame(maxWidth: maxWidth == 0 ? nil : maxWidth, alignment: .leading)
         .onGeometryChange(for: Bool.self) { geometry in
             let frame = geometry.frame(in: .named(LuminareFormViewport.scroll))
             return frame.height > 0 && frame.maxY > headerHeight
@@ -164,10 +166,10 @@ public struct LuminareSection<Header, Content, Footer>: View where Header: View,
         Group {
             if borderedStates.contains(.normal) {
                 LuminareSectionStack(hasDividers: hasDividers, content: content)
-                    .modifier(SectionContentClipModifier(isClipped: clipped))
-                    .compositingGroup()
                     .frame(maxWidth: maxWidth == 0 ? nil : maxWidth)
                     .fixedSize(horizontal: maxWidth == 0, vertical: false)
+                    .modifier(SectionContentClipModifier(isClipped: clipped))
+                    .compositingGroup()
                     .environment(\.luminareIsInsideSection, true)
                     .luminareRoundingBehavior(top: false, bottom: false)
                     .modifier(LuminareSurfaceModifier(respectsDisablement: false))
