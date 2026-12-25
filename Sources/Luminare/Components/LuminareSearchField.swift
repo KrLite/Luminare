@@ -67,7 +67,7 @@ public struct LuminareSearchField: View {
             .accessibilityLabel(title)
         }
         .buttonStyle(.luminareIcon)
-        .luminareSurface(style: .flat)
+        .modifier(ToolbarControlSurface())
     }
 }
 

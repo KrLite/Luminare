@@ -139,6 +139,7 @@ public struct LuminarePane<Header, Content>: View where Header: View, Content: V
 
     private var wrappedHeader: some View {
         header()
+            .luminareToolbarControls()
             .luminareCornerRadius(8)
             .luminareMinHeight(26)
             .padding(.leading, 16) // TODO: expose pref keys to ignore leading/trailing padding

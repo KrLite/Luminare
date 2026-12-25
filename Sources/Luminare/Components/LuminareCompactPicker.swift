@@ -77,7 +77,7 @@ public struct LuminareCompactPicker<Content, V>: View where Content: View, V: Ha
                     )
                 }
                 .padding(.horizontal, 4)
-                .luminareSurface(style: .flat)
+                .modifier(ToolbarControlSurface())
             }
         }
         .onHover { isHovering = $0 }
@@ -175,6 +175,7 @@ public struct LuminareCompactPicker<Content, V>: View where Content: View, V: Ha
 
         struct SegmentedKnob: View {
             @Environment(\.luminareAnimation) private var animation
+            @Environment(\.luminareToolbarControls) private var toolbar
             @Environment(\.luminareMinHeight) private var minHeight
             @Environment(\.luminareCornerRadii) private var cornerRadii
             @Environment(\.luminareBorderedStates) private var borderedStates
@@ -220,6 +221,9 @@ public struct LuminareCompactPicker<Content, V>: View where Content: View, V: Ha
             }
 
             private var constrainedCornerRadii: RectangleCornerRadii {
+                if #available(macOS 26.0, *), toolbar {
+                    return .init((minHeight - 8) / 2)
+                }
                 let baseRadii = if borderedStates.contains(.normal) || isParentHovering {
                     cornerRadii.inset(by: 2, minRadius: 2)
                 } else {

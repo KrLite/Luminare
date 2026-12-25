@@ -1,5 +1,52 @@
 import SwiftUI
 
+extension EnvironmentValues {
+    @Entry var luminareToolbarControls = false
+}
+
+public extension View {
+    /// Use toolbar search and segmented controls. Enabled automatically in pane headers.
+    func luminareToolbarControls(_ enabled: Bool = true) -> some View {
+        environment(\.luminareToolbarControls, enabled)
+    }
+}
+
+struct ToolbarControlSurface: ViewModifier {
+    @Environment(\.luminareToolbarControls) private var toolbar
+
+    func body(content: Content) -> some View {
+        if #available(macOS 26.0, *), toolbar {
+            content
+                .environment(\.luminareMinHeight, 36)
+                .environment(\.luminareHasDividers, false)
+                .frame(height: 36)
+                .glassEffect(.regular, in: .capsule)
+        } else {
+            content.luminareSurface(style: .flat)
+        }
+    }
+}
+
+/// A pane action with a visible title rather than a square icon target.
+public struct LuminareToolbarTextButtonStyle: PrimitiveButtonStyle {
+    public init() {}
+
+    public func makeBody(configuration: Configuration) -> some View {
+        if #available(macOS 26.0, *) {
+            Button(configuration)
+                .buttonBorderShape(.capsule)
+                .buttonStyle(.glass)
+                .controlSize(.large)
+        } else {
+            Button(configuration).buttonStyle(.luminare)
+        }
+    }
+}
+
+public extension PrimitiveButtonStyle where Self == LuminareToolbarTextButtonStyle {
+    static var luminareToolbarText: Self { .init() }
+}
+
 /// A single icon in a pane header, such as the button that toggles an inspector.
 public struct LuminareToolbarButtonStyle: PrimitiveButtonStyle {
     public init() {}
