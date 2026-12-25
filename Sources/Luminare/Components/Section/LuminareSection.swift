@@ -27,7 +27,11 @@ public struct LuminareSection<Header, Content, Footer>: View where Header: View,
     @Environment(\.luminareHasDividers) private var hasDividers
     @Environment(\.luminareSectionLayout) private var layout
     @Environment(\.luminarePinsSectionHeaders) private var pinsHeader
+    @Environment(\.luminareFormSpacing) private var formSpacing
     @Environment(\.luminareSectionMaxWidth) private var maxWidth
+
+    @State private var headerHeight: CGFloat = 0
+    @State private var hasVisibleBody = true
 
     // MARK: Fields
 
@@ -79,20 +83,21 @@ public struct LuminareSection<Header, Content, Footer>: View where Header: View,
 
     public var body: some View {
         switch layout {
+        case .section where pinsHeader && showHeader:
+            Section {
+                pinnedContent
+            } header: {
+                pinnedHeader
+            } footer: {
+                wrappedFooter()
+            }
         case .section:
             Section {
                 wrappedContent()
                     .environment(\.luminarePinsSectionHeaders, false)
                     .environment(\.luminareSectionLayout, pinsHeader ? .stacked : layout)
             } header: {
-                if pinsHeader, showHeader {
-                    wrappedHeader()
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.top, headerSpacing)
-                        .background(.bar)
-                } else {
-                    wrappedHeader()
-                }
+                wrappedHeader()
             } footer: {
                 wrappedFooter()
             }
@@ -107,11 +112,55 @@ public struct LuminareSection<Header, Content, Footer>: View where Header: View,
         }
     }
 
-    private func wrappedContent() -> some View {
-        styledContent()
+    private var pinnedHeader: some View {
+        var radii = cornerRadii
+        if hasVisibleBody {
+            radii.bottomLeading = 0
+            radii.bottomTrailing = 0
+        }
+        return wrappedHeader()
+            .padding(.top, headerSpacing)
+            .frame(maxWidth: maxWidth == 0 ? nil : maxWidth, alignment: .leading)
+            .background {
+                if borderedStates.contains(.normal) {
+                    Color.clear
+                        .modifier(LuminareSurfaceModifier(respectsDisablement: false))
+                        .luminareCornerRadii(radii)
+                        .padding(.bottom, hasVisibleBody ? -1 : 0)
+                        .clipped()
+                }
+            }
+            .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { headerHeight = $0 }
     }
 
-    private func styledContent() -> some View {
+    private var pinnedContent: some View {
+        var radii = cornerRadii
+        radii.topLeading = 0
+        radii.topTrailing = 0
+        return VStack(spacing: 0) {
+            wrappedContent()
+        }
+        .environment(\.luminarePinsSectionHeaders, false)
+        .luminareSectionLayout(.stacked)
+        .luminareCornerRadii(radii)
+        .onGeometryChange(for: Bool.self) { geometry in
+            let frame = geometry.frame(in: .named(LuminareFormViewport.scroll))
+            return frame.height > 0 && frame.maxY > headerHeight
+        } action: { visible in
+            hasVisibleBody = visible
+        }
+        .mask {
+            // Clip the scrolling rows below their pinned header, including its transparent corners.
+            GeometryReader { geometry in
+                let top = geometry.frame(in: .named(LuminareFormViewport.scroll)).minY
+                Rectangle().offset(y: max(0, headerHeight - top))
+            }
+        }
+        // LazyVStack also inserts its inter-group spacing between a section's header and body.
+        .padding(.top, -formSpacing)
+    }
+
+    private func wrappedContent() -> some View {
         Group {
             if borderedStates.contains(.normal) {
                 LuminareSectionStack(hasDividers: hasDividers, content: content)
@@ -127,7 +176,7 @@ public struct LuminareSection<Header, Content, Footer>: View where Header: View,
                     .modifier(SectionContentClipModifier(isClipped: clipped))
             }
         }
-        .padding(.top, showHeader ? outerPadding : 0)
+        .padding(.top, showHeader && !pinsHeader ? outerPadding : 0)
         .padding(.bottom, showFooter ? outerPadding : 0)
     }
 

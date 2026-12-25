@@ -14,6 +14,10 @@ public enum LuminareFormLayout: Equatable, Hashable, Codable, Sendable {
     case stacked
 }
 
+enum LuminareFormViewport: Hashable {
+    case scroll
+}
+
 public struct LuminareForm<Content>: View where Content: View {
     @Environment(\.luminareFormLayout) private var layout
     @Environment(\.luminareFormSpacing) private var spacing
@@ -71,6 +75,7 @@ public struct LuminareForm<Content>: View where Content: View {
                         .padding(.bottom, 16)
                         .background(content: clickedOutsideObserver)
                     }
+                    .coordinateSpace(name: LuminareFormViewport.scroll)
                     .clipped()
                 }
                 .padding([.horizontal, .top], 16)
