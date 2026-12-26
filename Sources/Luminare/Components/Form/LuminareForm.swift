@@ -18,6 +18,29 @@ enum LuminareFormViewport: Hashable {
     case scroll
 }
 
+private struct FormScrollEdge: ViewModifier {
+    static let gap: CGFloat = 8
+    let hasFixedHeader: Bool
+
+    func body(content: Content) -> some View {
+        if #available(macOS 14.0, *), hasFixedHeader {
+            // Only fade overflow; the viewport and its pinning origin stay unchanged.
+            content.scrollClipDisabled()
+                .padding(.top, Self.gap)
+                .mask {
+                    VStack(spacing: 0) {
+                        LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
+                            .frame(height: Self.gap)
+                        Color.black
+                    }
+                }
+                .padding(.top, -Self.gap)
+        } else {
+            content.clipped()
+        }
+    }
+}
+
 public struct LuminareForm<Content>: View where Content: View {
     @Environment(\.luminareFormLayout) private var layout
     @Environment(\.luminareFormSpacing) private var spacing
@@ -66,7 +89,7 @@ public struct LuminareForm<Content>: View where Content: View {
                         fixedHeader
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .fixedSize(horizontal: false, vertical: true)
-                            .padding(.bottom, 8)
+                            .padding(.bottom, FormScrollEdge.gap)
                     }
                     AutoScrollView(showsIndicators: false) {
                         LazyVStack(alignment: .leading, spacing: spacing, pinnedViews: pinsSectionHeaders ? [.sectionHeaders] : []) {
@@ -76,7 +99,7 @@ public struct LuminareForm<Content>: View where Content: View {
                         .background(content: clickedOutsideObserver)
                     }
                     .coordinateSpace(name: LuminareFormViewport.scroll)
-                    .clipped()
+                    .modifier(FormScrollEdge(hasFixedHeader: fixedHeader != nil))
                 }
                 .padding([.horizontal, .top], 16)
                 .luminareListFixedHeight(until: .infinity)

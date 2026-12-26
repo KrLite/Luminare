@@ -31,7 +31,7 @@ public struct LuminareSection<Header, Content, Footer>: View where Header: View,
     @Environment(\.luminareSectionMaxWidth) private var maxWidth
 
     @State private var headerHeight: CGFloat = 0
-    @State private var hasVisibleBody = true
+    @State private var visibleTail: CGFloat = 0
 
     // MARK: Fields
 
@@ -113,20 +113,15 @@ public struct LuminareSection<Header, Content, Footer>: View where Header: View,
     }
 
     private var pinnedHeader: some View {
-        var radii = cornerRadii
-        if hasVisibleBody {
-            radii.bottomLeading = 0
-            radii.bottomTrailing = 0
-        }
-        return wrappedHeader()
+        wrappedHeader()
             .padding(.top, headerSpacing)
             .frame(maxWidth: maxWidth == 0 ? nil : maxWidth, alignment: .leading)
             .background {
                 if borderedStates.contains(.normal) {
                     Color.clear
                         .modifier(LuminareSurfaceModifier(respectsDisablement: false))
-                        .luminareCornerRadii(radii)
-                        .padding(.bottom, hasVisibleBody ? -1 : 0)
+                        // Draw the same bottom arc as the rows, then keep only its header slice.
+                        .padding(.bottom, -visibleTail)
                         .clipped()
                 }
             }
@@ -134,6 +129,7 @@ public struct LuminareSection<Header, Content, Footer>: View where Header: View,
     }
 
     private var pinnedContent: some View {
+        let tailLimit = 2 * max(cornerRadii.bottomLeading, cornerRadii.bottomTrailing) + 1
         var radii = cornerRadii
         radii.topLeading = 0
         radii.topTrailing = 0
@@ -145,11 +141,12 @@ public struct LuminareSection<Header, Content, Footer>: View where Header: View,
         .luminareCornerRadii(radii)
         // Keep the mask as wide as the header even when the last row disappears.
         .frame(maxWidth: maxWidth == 0 ? nil : maxWidth, alignment: .leading)
-        .onGeometryChange(for: Bool.self) { geometry in
+        .onGeometryChange(for: CGFloat.self) { geometry in
             let frame = geometry.frame(in: .named(LuminareFormViewport.scroll))
-            return frame.height > 0 && frame.maxY > headerHeight
-        } action: { visible in
-            hasVisibleBody = visible
+            let remaining = max(0, min(frame.height, frame.maxY - headerHeight))
+            return min(remaining, tailLimit)
+        } action: { remaining in
+            visibleTail = remaining
         }
         .mask {
             // Clip the scrolling rows below their pinned header, including its transparent corners.
