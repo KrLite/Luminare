@@ -91,15 +91,18 @@ public struct LuminareForm<Content>: View where Content: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.bottom, FormScrollEdge.gap)
                     }
-                    AutoScrollView(showsIndicators: false) {
-                        LazyVStack(alignment: .leading, spacing: spacing, pinnedViews: pinsSectionHeaders ? [.sectionHeaders] : []) {
-                            content()
+                    ScrollViewReader { proxy in
+                        AutoScrollView(showsIndicators: false) {
+                            LazyVStack(alignment: .leading, spacing: spacing, pinnedViews: pinsSectionHeaders ? [.sectionHeaders] : []) {
+                                content()
+                            }
+                            .environment(\.luminareSectionScrollProxy, proxy)
+                            .padding(.bottom, 16)
+                            .background(content: clickedOutsideObserver)
                         }
-                        .padding(.bottom, 16)
-                        .background(content: clickedOutsideObserver)
+                        .coordinateSpace(name: LuminareFormViewport.scroll)
+                        .modifier(FormScrollEdge(hasFixedHeader: fixedHeader != nil))
                     }
-                    .coordinateSpace(name: LuminareFormViewport.scroll)
-                    .modifier(FormScrollEdge(hasFixedHeader: fixedHeader != nil))
                 }
                 .padding([.horizontal, .top], 16)
                 .luminareListFixedHeight(until: .infinity)

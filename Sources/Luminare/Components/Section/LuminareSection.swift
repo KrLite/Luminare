@@ -14,6 +14,7 @@ public enum LuminareSectionLayout: Hashable, Equatable, Codable, Sendable {
 
 extension EnvironmentValues {
     @Entry var luminarePinsSectionHeaders = false
+    @Entry var luminareSectionScrollProxy: ScrollViewProxy? = nil
 }
 
 // MARK: - Section
@@ -29,6 +30,12 @@ public struct LuminareSection<Header, Content, Footer>: View where Header: View,
     @Environment(\.luminarePinsSectionHeaders) private var pinsHeader
     @Environment(\.luminareFormSpacing) private var formSpacing
     @Environment(\.luminareSectionMaxWidth) private var maxWidth
+
+    @Environment(\.luminareSectionScrollProxy) private var scrollProxy
+    @Namespace private var headerID
+    private let isExpanded: Binding<Bool>?
+
+    private var expanded: Bool { isExpanded?.wrappedValue ?? true }
 
     @State private var headerHeight: CGFloat = 0
     @State private var visibleTail: CGFloat = 0
@@ -62,6 +69,7 @@ public struct LuminareSection<Header, Content, Footer>: View where Header: View,
     ///   - header: the header.
     ///   - footer: the footer.
     public init(
+        isExpanded: Binding<Bool>? = nil,
         headerSpacing: CGFloat = 4,
         footerSpacing: CGFloat = 4,
         outerPadding: CGFloat = 4,
@@ -70,6 +78,7 @@ public struct LuminareSection<Header, Content, Footer>: View where Header: View,
         @ViewBuilder header: @escaping () -> Header,
         @ViewBuilder footer: @escaping () -> Footer
     ) {
+        self.isExpanded = isExpanded
         self.headerSpacing = headerSpacing
         self.footerSpacing = footerSpacing
         self.outerPadding = outerPadding
@@ -87,7 +96,15 @@ public struct LuminareSection<Header, Content, Footer>: View where Header: View,
             Section {
                 pinnedContent
             } header: {
-                pinnedHeader
+                if isExpanded != nil {
+                    pinnedHeader
+                        .id(headerID)
+                        .onChange(of: expanded) { open in
+                            if !open { scrollProxy?.scrollTo(headerID) }
+                        }
+                } else {
+                    pinnedHeader
+                }
             } footer: {
                 wrappedFooter()
             }
@@ -117,7 +134,7 @@ public struct LuminareSection<Header, Content, Footer>: View where Header: View,
             .padding(.top, headerSpacing)
             .frame(maxWidth: maxWidth == 0 ? nil : maxWidth, alignment: .leading)
             .background {
-                if borderedStates.contains(.normal) {
+                if expanded && borderedStates.contains(.normal) {
                     Color.clear
                         .modifier(LuminareSurfaceModifier(respectsDisablement: false))
                         // Draw the same bottom arc as the rows, then keep only its header slice.
@@ -159,7 +176,13 @@ public struct LuminareSection<Header, Content, Footer>: View where Header: View,
         .padding(.top, -formSpacing)
     }
 
-    private func wrappedContent() -> some View {
+    @ViewBuilder private func wrappedContent() -> some View {
+        if expanded {
+            sectionContent
+        }
+    }
+
+    private var sectionContent: some View {
         Group {
             if borderedStates.contains(.normal) {
                 LuminareSectionStack(hasDividers: hasDividers, content: content)
@@ -181,17 +204,22 @@ public struct LuminareSection<Header, Content, Footer>: View where Header: View,
 
     @ViewBuilder private func wrappedHeader() -> some View {
         if showHeader {
-            header()
-                .foregroundStyle(.secondary)
-                .padding(.bottom, headerSpacing)
-                .padding(.horizontal, outerPadding)
-                .padding(.leading, cornerRadii.topLeading / 2)
-                .padding(.trailing, cornerRadii.topTrailing / 2)
+            if let isExpanded {
+                DisclosureHeader(isExpanded: isExpanded, label: header)
+                    .padding(.bottom, headerSpacing)
+            } else {
+                header()
+                    .foregroundStyle(.secondary)
+                    .padding(.bottom, headerSpacing)
+                    .padding(.horizontal, outerPadding)
+                    .padding(.leading, cornerRadii.topLeading / 2)
+                    .padding(.trailing, cornerRadii.topTrailing / 2)
+            }
         }
     }
 
     @ViewBuilder private func wrappedFooter() -> some View {
-        if showFooter {
+        if showFooter && expanded {
             footer()
                 .foregroundStyle(.secondary)
                 .padding(.top, footerSpacing)
@@ -199,6 +227,37 @@ public struct LuminareSection<Header, Content, Footer>: View where Header: View,
                 .padding(.leading, cornerRadii.bottomLeading / 2)
                 .padding(.trailing, cornerRadii.bottomTrailing / 2)
         }
+    }
+}
+
+private struct DisclosureHeader<Label: View>: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.luminareAnimation) private var animation
+    @Environment(\.isEnabled) private var isEnabled
+    @Binding var isExpanded: Bool
+    let label: () -> Label
+    @State private var hovering = false
+
+    var body: some View {
+        Button {
+            withAnimation(reduceMotion ? nil : animation) { isExpanded.toggle() }
+        } label: {
+            HStack {
+                label()
+                Spacer(minLength: 4)
+                Image(systemName: "chevron.forward")
+                    .imageScale(.small)
+                    .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                    .accessibilityHidden(true)
+            }
+            .foregroundStyle(isEnabled && hovering ? .primary : .secondary)
+            .padding(.horizontal, 12)
+            .frame(minHeight: 24)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .accessibilityValue(isExpanded ? Text("Expanded") : Text("Collapsed"))
     }
 }
 

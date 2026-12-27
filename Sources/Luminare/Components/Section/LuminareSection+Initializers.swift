@@ -8,6 +8,34 @@
 import SwiftUI
 
 public extension LuminareSection {
+    /// A collapsible section. Supply a noninteractive header; the whole row toggles the binding.
+    init(
+        isExpanded: Binding<Bool>,
+        clipped: Bool = true,
+        @ViewBuilder content: @escaping () -> Content,
+        @ViewBuilder header: @escaping () -> Header
+    ) where Footer == EmptyView {
+        self.init(isExpanded: isExpanded, headerSpacing: 0, outerPadding: 0, clipped: clipped,
+                  content: content, header: header, footer: { EmptyView() })
+    }
+
+    init(
+        _ title: LocalizedStringKey,
+        isExpanded: Binding<Bool>,
+        @ViewBuilder content: @escaping () -> Content
+    ) where Header == Text, Footer == EmptyView {
+        self.init(isExpanded: isExpanded, content: content) { Text(title).fontWeight(.medium) }
+    }
+
+    @_disfavoredOverload
+    init(
+        _ title: some StringProtocol,
+        isExpanded: Binding<Bool>,
+        @ViewBuilder content: @escaping () -> Content
+    ) where Header == Text, Footer == EmptyView {
+        self.init(isExpanded: isExpanded, content: content) { Text(title).fontWeight(.medium) }
+    }
+
     /// Initializes a ``LuminareSection`` whose header and footer are texts.
     ///
     /// - Parameters:
