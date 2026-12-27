@@ -34,6 +34,7 @@ public struct LuminareSection<Header, Content, Footer>: View where Header: View,
     @Environment(\.luminareSectionScrollProxy) private var scrollProxy
     @Namespace private var headerID
     private let isExpanded: Binding<Bool>?
+    private let disclosureLabel: Text?
 
     private var expanded: Bool { isExpanded?.wrappedValue ?? true }
 
@@ -70,6 +71,7 @@ public struct LuminareSection<Header, Content, Footer>: View where Header: View,
     ///   - footer: the footer.
     public init(
         isExpanded: Binding<Bool>? = nil,
+        disclosureLabel: Text? = nil,
         headerSpacing: CGFloat = 4,
         footerSpacing: CGFloat = 4,
         outerPadding: CGFloat = 4,
@@ -79,6 +81,7 @@ public struct LuminareSection<Header, Content, Footer>: View where Header: View,
         @ViewBuilder footer: @escaping () -> Footer
     ) {
         self.isExpanded = isExpanded
+        self.disclosureLabel = disclosureLabel
         self.headerSpacing = headerSpacing
         self.footerSpacing = footerSpacing
         self.outerPadding = outerPadding
@@ -205,7 +208,7 @@ public struct LuminareSection<Header, Content, Footer>: View where Header: View,
     @ViewBuilder private func wrappedHeader() -> some View {
         if showHeader {
             if let isExpanded {
-                DisclosureHeader(isExpanded: isExpanded, label: header)
+                DisclosureHeader(isExpanded: isExpanded, disclosureLabel: disclosureLabel, label: header)
                     .padding(.bottom, headerSpacing)
             } else {
                 header()
@@ -235,20 +238,44 @@ private struct DisclosureHeader<Label: View>: View {
     @Environment(\.luminareAnimation) private var animation
     @Environment(\.isEnabled) private var isEnabled
     @Binding var isExpanded: Bool
+    let disclosureLabel: Text?
     let label: () -> Label
     @State private var hovering = false
 
+    private func toggle() {
+        withAnimation(reduceMotion ? nil : animation) { isExpanded.toggle() }
+    }
+
+    private var arrow: some View {
+        Image(systemName: "chevron.forward")
+            .imageScale(.small)
+            .rotationEffect(.degrees(isExpanded ? 90 : 0))
+    }
+
+    private var stateDescription: Text { isExpanded ? Text("Expanded") : Text("Collapsed") }
+
     var body: some View {
-        Button {
-            withAnimation(reduceMotion ? nil : animation) { isExpanded.toggle() }
-        } label: {
+        if let disclosureLabel {
+            HStack(spacing: 4) {
+                Button(action: toggle) {
+                    arrow.frame(width: 24, height: 24).contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(disclosureLabel)
+                .accessibilityValue(stateDescription)
+                label()
+            }
+        } else {
+            rowButton
+        }
+    }
+
+    private var rowButton: some View {
+        Button(action: toggle) {
             HStack {
                 label()
                 Spacer(minLength: 4)
-                Image(systemName: "chevron.forward")
-                    .imageScale(.small)
-                    .rotationEffect(.degrees(isExpanded ? 90 : 0))
-                    .accessibilityHidden(true)
+                arrow.accessibilityHidden(true)
             }
             .foregroundStyle(isEnabled && hovering ? .primary : .secondary)
             .padding(.horizontal, 12)
@@ -257,7 +284,7 @@ private struct DisclosureHeader<Label: View>: View {
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
-        .accessibilityValue(isExpanded ? Text("Expanded") : Text("Collapsed"))
+        .accessibilityValue(stateDescription)
     }
 }
 

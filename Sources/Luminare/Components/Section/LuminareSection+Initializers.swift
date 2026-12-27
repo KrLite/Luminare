@@ -8,14 +8,16 @@
 import SwiftUI
 
 public extension LuminareSection {
-    /// A collapsible section. Supply a noninteractive header; the whole row toggles the binding.
+    /// By default the whole header toggles. Supply `disclosureLabel` to name a separate
+    /// leading disclosure button and place interactive controls in the header beside it.
     init(
         isExpanded: Binding<Bool>,
+        disclosureLabel: Text? = nil,
         clipped: Bool = true,
         @ViewBuilder content: @escaping () -> Content,
         @ViewBuilder header: @escaping () -> Header
     ) where Footer == EmptyView {
-        self.init(isExpanded: isExpanded, headerSpacing: 0, outerPadding: 0, clipped: clipped,
+        self.init(isExpanded: isExpanded, disclosureLabel: disclosureLabel, headerSpacing: 0, outerPadding: 0, clipped: clipped,
                   content: content, header: header, footer: { EmptyView() })
     }
 

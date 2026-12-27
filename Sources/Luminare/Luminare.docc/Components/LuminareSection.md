@@ -8,6 +8,8 @@
 
         Pass an expansion binding to make the entire header toggle the section. For a custom title, use `LuminareSection(isExpanded: $expanded) { ... } header: { ... }` with a noninteractive label.
 
+        For interactive headers, pass `disclosureLabel: Text(name)` after `isExpanded:`. Only the leading arrow toggles the section; the header remains independent.
+
         ```swift
         LuminareSection("Advanced", isExpanded: $expanded) {
             LuminareToggle("Enable logging", isOn: $logging)
