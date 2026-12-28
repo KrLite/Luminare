@@ -63,23 +63,10 @@ public struct LuminareSurfaceModifier: ViewModifier {
             .compositingGroup()
             .luminareCornerRadii(radii)
             .background {
-                if let fillStyle = resolvedStyle.fillStyle {
-                    LuminareFill(
-                        isHovering: isHovering,
-                        isPressed: isPressed,
-                        cornerRadii: radii,
-                        style: fillStyle
-                    )
-                }
-
-                if let borderStyle = resolvedStyle.borderStyle {
-                    LuminareBorder(
-                        isHovering: isHovering,
-                        isPressed: isPressed,
-                        cornerRadii: radii,
-                        style: borderStyle
-                    )
-                }
+                SurfaceBackground(
+                    shape: UnevenRoundedRectangle(cornerRadii: radii),
+                    style: resolvedStyle, isHovering: isHovering, isPressed: isPressed
+                )
             }
             .compositingGroup()
             .shadow(
@@ -90,5 +77,52 @@ public struct LuminareSurfaceModifier: ViewModifier {
             )
             .opacity(!respectsDisablement || isEnabled ? 1 : 0.5)
             .readPreference(LuminareSectionStackDisableInnerPaddingKey.self, to: $disableInnerPadding)
+    }
+}
+
+private struct SurfaceBackground<S: InsettableShape>: View {
+    let shape: S
+    let style: LuminareSurfaceStyle.Style
+    let isHovering: Bool
+    let isPressed: Bool
+
+    var body: some View {
+        if let fill = style.fillStyle {
+            LuminareFill(isHovering: isHovering, isPressed: isPressed, shape: shape, style: fill)
+        }
+        if let border = style.borderStyle {
+            LuminareBorder(isHovering: isHovering, isPressed: isPressed, shape: shape, style: border)
+        }
+    }
+}
+
+// The slider owns this capsule. Its fill and stroke must not adopt the section's row edges.
+private struct SliderValueSurface: ViewModifier {
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.isEnabled) private var isEnabled
+    let isPressed: Bool
+
+    func body(content: Content) -> some View {
+        let style = LuminareSurfaceStyle.flat
+        content
+            .padding(.vertical, 4)
+            .padding(.horizontal, 8)
+            .background {
+                SurfaceBackground(
+                    shape: Capsule(style: .circular),
+                    style: colorScheme == .dark ? style.darkStyle : style.lightStyle,
+                    isHovering: false, isPressed: isPressed
+                )
+            }
+            .compositingGroup()
+            .opacity(isEnabled ? 1 : 0.5)
+    }
+}
+
+extension View {
+    func luminareSliderValueSurface(isPressed: Bool = false) -> some View {
+        modifier(SliderValueSurface(isPressed: isPressed))
+            .luminareRoundingBehavior(top: true, bottom: true)
+            .luminareIndependentSurface()
     }
 }

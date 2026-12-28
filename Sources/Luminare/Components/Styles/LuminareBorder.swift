@@ -47,35 +47,23 @@ public struct LuminareBorderStyle<F: ShapeStyle, H: ShapeStyle, P: ShapeStyle>: 
     }
 }
 
-struct LuminareBorder<F, H, P>: View where F: ShapeStyle, H: ShapeStyle, P: ShapeStyle {
+struct LuminareBorder<S: InsettableShape, F: ShapeStyle, H: ShapeStyle, P: ShapeStyle>: View {
     @Environment(\.luminareBorderedStates) private var luminareBorderedStates
 
-    private let isHovering: Bool
-    private let isPressed: Bool
-    private let cornerRadii: RectangleCornerRadii
-    private let style: LuminareBorderStyle<F, H, P>
-
-    init(
-        isHovering: Bool,
-        isPressed: Bool,
-        cornerRadii: RectangleCornerRadii,
-        style: LuminareBorderStyle<F, H, P>
-    ) {
-        self.isHovering = isHovering
-        self.isPressed = isPressed
-        self.cornerRadii = cornerRadii
-        self.style = style
-    }
+    let isHovering: Bool
+    let isPressed: Bool
+    let shape: S
+    let style: LuminareBorderStyle<F, H, P>
 
     var body: some View {
         if luminareBorderedStates.contains(.pressed), isPressed {
-            UnevenRoundedRectangle(cornerRadii: cornerRadii)
+            shape
                 .strokeBorder(style.pressed)
         } else if luminareBorderedStates.contains(.hovering), isHovering {
-            UnevenRoundedRectangle(cornerRadii: cornerRadii)
+            shape
                 .strokeBorder(style.hovering)
         } else if luminareBorderedStates.contains(.normal) {
-            UnevenRoundedRectangle(cornerRadii: cornerRadii)
+            shape
                 .strokeBorder(style.normal)
         }
     }

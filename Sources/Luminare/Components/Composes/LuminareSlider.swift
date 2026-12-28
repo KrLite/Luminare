@@ -458,11 +458,7 @@ public struct LuminareSlider<Label, Content, V, F>: View
             }
         }
         .frame(maxWidth: hugsText ? nil : .infinity)
-        .padding(4)
-        .padding(.horizontal, 4)
-        .luminareSurface(isPressed: isTextBoxVisible, style: .flat)
-        .luminareCornerRadius(999)
-        .clipShape(.capsule)
+        .luminareSliderValueSurface(isPressed: isTextBoxVisible)
         .onChange(of: isTextBoxVisible) { _ in
             if isTextBoxVisible {
                 valueBeforeTextEditing = value

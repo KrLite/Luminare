@@ -123,6 +123,59 @@ struct LuminareSectionCornerTests {
         try await samples.waitForLayout(in: host, matching: ["a": [8, 8, 8, 8]])
     }
 
+    @Test func sliderValuesStayRoundAndGridFieldsFollowTheirAxis() async throws {
+        _ = NSApplication.shared
+        let samples = Samples()
+        func controls(horizontal: Bool) -> some View {
+            VStack {
+                LuminareSection {
+                    LuminareSliderPicker("Interval", [5, 10], selection: .constant(10)) { _ in
+                        samples.label("picker").frame(width: 72, height: 20).luminareSurface()
+                    }
+                    LuminareSlider("Scale", value: .constant(1.0), in: 0...2, format: .number) { value in
+                        value.background(samples.label("slider").luminareSurface())
+                    }
+                }
+                LuminareSection {
+                    Grid {
+                        ForEach(0..<3) { index in
+                            GridRow {
+                                Text("Field \(index)")
+                                samples.label("field\(index)").frame(width: 88, height: 24).luminareSurface()
+                            }
+                        }
+                    }
+                }
+                LuminareSection {
+                    let layout = horizontal ? AnyLayout(HStackLayout()) : AnyLayout(VStackLayout())
+                    layout {
+                        samples.label("one").frame(width: 60, height: 24).luminareSurface()
+                        samples.label("two").frame(width: 60, height: 24).luminareSurface()
+                    }
+                }
+            }
+            .frame(width: 340, height: 400)
+        }
+        let host = NSHostingView(rootView: controls(horizontal: false))
+        let window = NSWindow(
+            contentRect: .init(x: -5000, y: -5000, width: 340, height: 400),
+            styleMask: .titled, backing: .buffered, defer: false
+        )
+        window.contentView = host
+        window.orderFront(nil)
+        defer { window.orderOut(nil) }
+        try await samples.waitForLayout(in: host, matching: [
+            "field0": [8, 8, 4, 4], "field1": [4, 4, 4, 4], "field2": [4, 4, 8, 8],
+            "one": [8, 8, 4, 4], "two": [4, 4, 8, 8]
+        ])
+        for name in ["picker", "slider"] {
+            let radii = try #require(samples.corners[name])
+            #expect(radii == [8, 8, 8, 8])
+        }
+        host.rootView = controls(horizontal: true)
+        try await samples.waitForLayout(in: host, matching: ["one": [8, 4, 8, 4], "two": [4, 8, 4, 8]])
+    }
+
     @MainActor private final class Samples {
         var corners: [String: [CGFloat]] = [:]
 
@@ -134,7 +187,8 @@ struct LuminareSectionCornerTests {
                 try await Task.sleep(for: .milliseconds(10))
             }
             for (key, radii) in expected {
-                #expect(corners[key] == radii, "Unexpected corners for \(key)")
+                let actual = corners[key]
+                #expect(actual == radii, "Unexpected corners for \(key)")
             }
         }
 

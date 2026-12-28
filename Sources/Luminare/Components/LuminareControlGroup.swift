@@ -40,6 +40,10 @@ extension View {
             .transformEnvironment(\.luminareBottomTrailingRounded) { $0 = $0 && last }
     }
 
+    func luminareIndependentSurface() -> some View {
+        environment(\.rowNeighbors, nil)
+    }
+
     func luminareGroupMember() -> some View {
         modifier(ControlGroupMember())
     }
@@ -49,52 +53,85 @@ extension View {
     }
 }
 
-// Rows accept arbitrary content, including nested HStacks and labels. Only surfaced
-// controls participate. Reduce to the two ends instead of measuring or tracking every frame.
-private struct SurfaceEnds: Equatable, PreferenceKey {
-    var first: Namespace.ID?
-    var last: Namespace.ID?
-    static var defaultValue: Self { .init() }
+// A single section child can contain a Grid or several stacks. Source order alone cannot
+// distinguish a horizontal pair from two fields in successive rows.
+private struct RowSurface: Equatable, PreferenceKey {
+    let id: Namespace.ID
+    let bounds: CGRect
 
-    static func reduce(value: inout Self, nextValue: () -> Self) {
-        let next = nextValue()
-        value.first = value.first ?? next.first
-        value.last = next.last ?? value.last
+    static var defaultValue: [Self] { [] }
+
+    static func reduce(value: inout [Self], nextValue: () -> [Self]) {
+        value.append(contentsOf: nextValue())
+    }
+
+    static func resolve(_ surfaces: [Self], direction: LayoutDirection) -> [Namespace.ID: Edge.Set] {
+        guard surfaces.count > 1 else { return [:] }
+        var result: [Namespace.ID: Edge.Set] = [:]
+        for surface in surfaces where !surface.bounds.isEmpty {
+            let frame = surface.bounds
+            var neighbors: Edge.Set = []
+            for candidate in surfaces where !candidate.bounds.isEmpty && candidate.id != surface.id {
+                let other = candidate.bounds
+                if frame.minY < other.maxY, other.minY < frame.maxY {
+                    if other.maxX <= frame.minX { neighbors.insert(direction == .leftToRight ? .leading : .trailing) }
+                    if other.minX >= frame.maxX { neighbors.insert(direction == .leftToRight ? .trailing : .leading) }
+                }
+                if frame.minX < other.maxX, other.minX < frame.maxX {
+                    if other.maxY <= frame.minY { neighbors.insert(.top) }
+                    if other.minY >= frame.maxY { neighbors.insert(.bottom) }
+                }
+            }
+            if !neighbors.isEmpty { result[surface.id] = neighbors }
+        }
+        return result
     }
 }
 
+private struct RowGeometry: Equatable {
+    let space: Namespace.ID
+    let neighbors: [Namespace.ID: Edge.Set]
+}
+
 private extension EnvironmentValues {
-    @Entry var composeSurfaceEnds: SurfaceEnds?
+    @Entry var rowNeighbors: RowGeometry?
 }
 
 private struct RowControls: ViewModifier {
-    @State private var ends = SurfaceEnds()
+    @Environment(\.layoutDirection) private var direction
+    @Namespace private var space
+    @State private var neighbors: [Namespace.ID: Edge.Set] = [:]
 
     func body(content: Content) -> some View {
-        content.environment(\.composeSurfaceEnds, ends)
-            .onPreferenceChange(SurfaceEnds.self) { value in
-                // A single surface already inherits every edge. Avoid a second update for it.
-                let next = value.first == value.last ? SurfaceEnds() : value
-                if next != ends { ends = next }
+        content.environment(\.rowNeighbors, RowGeometry(space: space, neighbors: neighbors))
+            .coordinateSpace(name: space)
+            .onPreferenceChange(RowSurface.self) { surfaces in
+                let next = RowSurface.resolve(surfaces, direction: direction)
+                if next != neighbors { neighbors = next }
             }
-            .transformPreference(SurfaceEnds.self) { $0 = .init() }
+            .transformPreference(RowSurface.self) { $0 = [] }
     }
 }
 
 private struct ControlGroupMember: ViewModifier {
-    @Environment(\.composeSurfaceEnds) private var ends
+    @Environment(\.rowNeighbors) private var row
     @Namespace private var id
 
     @ViewBuilder func body(content: Content) -> some View {
-        if let ends {
+        if let row {
+            let edges = row.neighbors[id] ?? []
             content
-                .environment(\.composeSurfaceEnds, nil)
-                .luminareGroupPosition(
-                    .horizontal,
-                    first: ends.first == nil || ends.first == id,
-                    last: ends.last == nil || ends.last == id
-                )
-                .preference(key: SurfaceEnds.self, value: .init(first: id, last: id))
+                .luminareIndependentSurface()
+                .luminareGroupPosition(.horizontal, first: !edges.contains(.leading), last: !edges.contains(.trailing))
+                .luminareGroupPosition(.vertical, first: !edges.contains(.top), last: !edges.contains(.bottom))
+                .background {
+                    GeometryReader { proxy in
+                        Color.clear.preference(
+                            key: RowSurface.self,
+                            value: [.init(id: id, bounds: proxy.frame(in: .named(row.space)))]
+                        )
+                    }
+                }
         } else {
             content
         }

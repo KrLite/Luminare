@@ -47,35 +47,23 @@ public struct LuminareFillStyle<F: ShapeStyle, H: ShapeStyle, P: ShapeStyle>: Se
     }
 }
 
-struct LuminareFill<F, H, P>: View where F: ShapeStyle, H: ShapeStyle, P: ShapeStyle {
+struct LuminareFill<S: Shape, F: ShapeStyle, H: ShapeStyle, P: ShapeStyle>: View {
     @Environment(\.luminareFilledStates) private var luminareFilledStates
 
-    private let isHovering: Bool
-    private let isPressed: Bool
-    private let cornerRadii: RectangleCornerRadii
-    private let style: LuminareFillStyle<F, H, P>
-
-    init(
-        isHovering: Bool,
-        isPressed: Bool,
-        cornerRadii: RectangleCornerRadii,
-        style: LuminareFillStyle<F, H, P>
-    ) {
-        self.isHovering = isHovering
-        self.isPressed = isPressed
-        self.cornerRadii = cornerRadii
-        self.style = style
-    }
+    let isHovering: Bool
+    let isPressed: Bool
+    let shape: S
+    let style: LuminareFillStyle<F, H, P>
 
     var body: some View {
         if luminareFilledStates.contains(.pressed), isPressed {
-            UnevenRoundedRectangle(cornerRadii: cornerRadii)
+            shape
                 .foregroundStyle(style.pressed)
         } else if luminareFilledStates.contains(.hovering), isHovering {
-            UnevenRoundedRectangle(cornerRadii: cornerRadii)
+            shape
                 .foregroundStyle(style.hovering)
         } else if luminareFilledStates.contains(.normal) {
-            UnevenRoundedRectangle(cornerRadii: cornerRadii)
+            shape
                 .foregroundStyle(style.normal)
         }
     }

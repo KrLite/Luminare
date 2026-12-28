@@ -388,11 +388,7 @@ public struct LuminareSliderPicker<Label, Content, V>: View where Label: View, C
             .contentTransition(.numericText(countsDown: countsDown))
             .multilineTextAlignment(.trailing)
             .frame(maxWidth: .infinity)
-            .padding(4)
-            .padding(.horizontal, 4)
-            .luminareSurface(style: .flat)
-            .luminareCornerRadius(999)
-            .clipShape(.capsule)
+            .luminareSliderValueSurface()
             .onChange(of: selection) { value in
                 DispatchQueue.main.async {
                     lastSelection = value
