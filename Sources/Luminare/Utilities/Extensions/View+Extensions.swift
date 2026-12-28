@@ -134,13 +134,9 @@ public extension View {
         isPressed: Bool = false,
         style: LuminareSurfaceStyle? = nil
     ) -> some View {
-        modifier(
-            LuminareSurfaceModifier(
-                isHovering: isHovering,
-                isPressed: isPressed
-            )
-        )
-        .environment(\.luminareSurfaceStyle, ifNotNil: style)
+        // Resolve the surface after the variadic section stack has assigned this row's edges.
+        UnaryView(modifier(LuminareSurfaceModifier(isHovering: isHovering, isPressed: isPressed)))
+            .environment(\.luminareSurfaceStyle, ifNotNil: style)
     }
 
     func luminareBackground() -> some View {

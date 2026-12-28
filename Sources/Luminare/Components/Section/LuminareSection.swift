@@ -143,6 +143,7 @@ public struct LuminareSection<Header, Content, Footer>: View where Header: View,
                         // Draw the same bottom arc as the rows, then keep only its header slice.
                         .padding(.bottom, -visibleTail)
                         .clipped()
+                        .allowsHitTesting(false)
                 }
             }
             .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { headerHeight = $0 }
@@ -194,7 +195,8 @@ public struct LuminareSection<Header, Content, Footer>: View where Header: View,
                     .modifier(SectionContentClipModifier(isClipped: clipped))
                     .compositingGroup()
                     .environment(\.luminareIsInsideSection, true)
-                    .luminareRoundingBehavior(top: false, bottom: false)
+                    // A pinned header occupies the top of the surface, above the first padded row.
+                    .luminareRoundingBehavior(top: !(pinsHeader && showHeader), bottom: true)
                     .modifier(LuminareSurfaceModifier(respectsDisablement: false))
             } else {
                 content()

@@ -41,11 +41,6 @@ public struct LuminareButtonBuilder {
 public struct LuminareButtonRow: View {
     @Environment(\.luminareButtonRowSpacing) private var spacing
 
-    @Environment(\.luminareTopLeadingRounded) private var topLeadingRounded
-    @Environment(\.luminareTopTrailingRounded) private var topTrailingRounded
-    @Environment(\.luminareBottomLeadingRounded) private var bottomLeadingRounded
-    @Environment(\.luminareBottomTrailingRounded) private var bottomTrailingRounded
-
     private let buttons: [AnyView]
 
     public init(
@@ -62,12 +57,7 @@ public struct LuminareButtonRow: View {
                 let isLast = index == buttons.count - 1
 
                 button
-                    .luminareRoundingBehavior(
-                        topLeading: isFirst ? topLeadingRounded : false,
-                        topTrailing: isLast ? topTrailingRounded : false,
-                        bottomLeading: isFirst ? bottomLeadingRounded : false,
-                        bottomTrailing: isLast ? bottomTrailingRounded : false
-                    )
+                    .luminareRoundingBehavior(leading: isFirst ? nil : false, trailing: isLast ? nil : false)
             }
         }
         .buttonStyle(.luminare)

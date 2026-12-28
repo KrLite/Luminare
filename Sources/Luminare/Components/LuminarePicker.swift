@@ -16,10 +16,6 @@ public struct LuminarePicker<Content, V>: View where Content: View, V: Equatable
     @Environment(\.appearsActive) private var appearsActive
     @Environment(\.luminareTintColor) private var tintColor
     @Environment(\.luminareAnimation) private var animation
-    @Environment(\.luminareTopLeadingRounded) private var topLeadingRounded
-    @Environment(\.luminareTopTrailingRounded) private var topTrailingRounded
-    @Environment(\.luminareBottomLeadingRounded) private var bottomLeadingRounded
-    @Environment(\.luminareBottomTrailingRounded) private var bottomTrailingRounded
 
     // MARK: Fields
 
@@ -146,10 +142,10 @@ public struct LuminarePicker<Content, V>: View where Content: View, V: Equatable
             }
         }
         .luminareRoundingBehavior(
-            topLeading: row == 0 && column == 0 && topLeadingRounded,
-            topTrailing: row == 0 && column == columns - 1 && topTrailingRounded,
-            bottomLeading: row == rows - 1 && column == 0 && bottomLeadingRounded,
-            bottomTrailing: row == rows - 1 && column == columns - 1 && bottomTrailingRounded
+            topLeading: row == 0 && column == 0 ? nil : false,
+            topTrailing: row == 0 && column == columns - 1 ? nil : false,
+            bottomLeading: row == rows - 1 && column == 0 ? nil : false,
+            bottomTrailing: row == rows - 1 && column == columns - 1 ? nil : false
         )
     }
 

@@ -95,11 +95,13 @@ struct LuminareSectionStackChildView: View {
         // A preference would arrive a layout pass late, so a window sized to the section would shrink as it opens
         let disablesInnerPadding = child[LuminareSectionStackDisableInnerPaddingTrait.self]
 
+        // Keep the same view identity as siblings appear and disappear. Flush rows follow
+        // the exact section contour, including the square seam below a pinned header.
         child
-            .luminareRoundingBehavior(
-                top: disablesInnerPadding && isFirstChild ? true : nil,
-                bottom: disablesInnerPadding && isLastChild ? true : nil
-            )
+            .transformEnvironment(\.luminareTopLeadingRounded) { $0 = isFirstChild && (disablesInnerPadding || $0) }
+            .transformEnvironment(\.luminareTopTrailingRounded) { $0 = isFirstChild && (disablesInnerPadding || $0) }
+            .transformEnvironment(\.luminareBottomLeadingRounded) { $0 = isLastChild && (disablesInnerPadding || $0) }
+            .transformEnvironment(\.luminareBottomTrailingRounded) { $0 = isLastChild && (disablesInnerPadding || $0) }
             .compositingGroup()
             .padding(disablesInnerPadding ? 0 : innerPadding)
             .padding(.top, isFirstChild ? 1 : 0)
