@@ -82,11 +82,15 @@ public extension View {
 
     func luminareModal(
         isPresented: Binding<Bool>,
+        blocksParent: Bool = false,
+        interactiveDismissDisabled: Bool = false,
         @ViewBuilder content: @escaping () -> some View
     ) -> some View {
         modifier(
             LuminareModalModifier(
                 isPresented: isPresented,
+                blocksParent: blocksParent,
+                preventsDismissal: interactiveDismissDisabled,
                 content: content
             )
         )

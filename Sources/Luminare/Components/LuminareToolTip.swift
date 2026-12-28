@@ -45,7 +45,9 @@ public struct LuminareToolTip<Content: View, Label: View>: View {
     // MARK: Fields
 
     private let arrowEdge: Edge?
-    private let trigger: LuminareToolTipTrigger
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    private let configuredTrigger: LuminareToolTipTrigger?
+    private var trigger: LuminareToolTipTrigger { configuredTrigger ?? (voiceOver ? .click : .hover) }
     @ViewBuilder private let content: () -> Content
     @ViewBuilder private let label: (_ isHighlighted: Bool) -> Label
 
@@ -76,7 +78,7 @@ public struct LuminareToolTip<Content: View, Label: View>: View {
     ///   - label: what the tool tip explains.
     public init(
         arrowEdge: Edge? = nil,
-        trigger: LuminareToolTipTrigger = .hover,
+        trigger: LuminareToolTipTrigger? = nil,
         @ViewBuilder content: @escaping () -> Content,
         @ViewBuilder label: @escaping () -> Label
     ) {
@@ -91,12 +93,12 @@ public struct LuminareToolTip<Content: View, Label: View>: View {
     ///     For a label that shows that itself rather than brightening.
     public init(
         arrowEdge: Edge? = nil,
-        trigger: LuminareToolTipTrigger = .hover,
+        trigger: LuminareToolTipTrigger? = nil,
         @ViewBuilder content: @escaping () -> Content,
         @ViewBuilder label: @escaping (_ isHighlighted: Bool) -> Label
     ) {
         self.arrowEdge = arrowEdge
-        self.trigger = trigger
+        self.configuredTrigger = trigger
         self.content = content
         self.label = label
     }
@@ -322,7 +324,7 @@ public extension LuminareToolTip where Label == Image {
     init(
         image: Image,
         arrowEdge: Edge? = nil,
-        trigger: LuminareToolTipTrigger = .hover,
+        trigger: LuminareToolTipTrigger? = nil,
         @ViewBuilder content: @escaping () -> Content
     ) {
         self.init(arrowEdge: arrowEdge, trigger: trigger, content: content) {
@@ -334,7 +336,7 @@ public extension LuminareToolTip where Label == Image {
     init(
         systemImage name: String,
         arrowEdge: Edge? = nil,
-        trigger: LuminareToolTipTrigger = .hover,
+        trigger: LuminareToolTipTrigger? = nil,
         @ViewBuilder content: @escaping () -> Content
     ) {
         self.init(image: Image(systemName: name), arrowEdge: arrowEdge, trigger: trigger, content: content)
@@ -349,7 +351,7 @@ public extension LuminareToolTip where Content == Text, Label == Image {
         image: Image,
         text: Text,
         arrowEdge: Edge? = nil,
-        trigger: LuminareToolTipTrigger = .hover
+        trigger: LuminareToolTipTrigger? = nil
     ) {
         self.init(image: image, arrowEdge: arrowEdge, trigger: trigger) {
             text
@@ -361,7 +363,7 @@ public extension LuminareToolTip where Content == Text, Label == Image {
         image: Image,
         text: LocalizedStringKey,
         arrowEdge: Edge? = nil,
-        trigger: LuminareToolTipTrigger = .hover
+        trigger: LuminareToolTipTrigger? = nil
     ) {
         self.init(image: image, text: Text(text), arrowEdge: arrowEdge, trigger: trigger)
     }
@@ -372,7 +374,7 @@ public extension LuminareToolTip where Content == Text, Label == Image {
         image: Image,
         text: some StringProtocol,
         arrowEdge: Edge? = nil,
-        trigger: LuminareToolTipTrigger = .hover
+        trigger: LuminareToolTipTrigger? = nil
     ) {
         self.init(image: image, text: Text(text), arrowEdge: arrowEdge, trigger: trigger)
     }
@@ -382,7 +384,7 @@ public extension LuminareToolTip where Content == Text, Label == Image {
         systemImage name: String,
         text: Text,
         arrowEdge: Edge? = nil,
-        trigger: LuminareToolTipTrigger = .hover
+        trigger: LuminareToolTipTrigger? = nil
     ) {
         self.init(image: Image(systemName: name), text: text, arrowEdge: arrowEdge, trigger: trigger)
     }
@@ -392,7 +394,7 @@ public extension LuminareToolTip where Content == Text, Label == Image {
         systemImage name: String,
         text: LocalizedStringKey,
         arrowEdge: Edge? = nil,
-        trigger: LuminareToolTipTrigger = .hover
+        trigger: LuminareToolTipTrigger? = nil
     ) {
         self.init(image: Image(systemName: name), text: Text(text), arrowEdge: arrowEdge, trigger: trigger)
     }
@@ -403,7 +405,7 @@ public extension LuminareToolTip where Content == Text, Label == Image {
         systemImage name: String,
         text: some StringProtocol,
         arrowEdge: Edge? = nil,
-        trigger: LuminareToolTipTrigger = .hover
+        trigger: LuminareToolTipTrigger? = nil
     ) {
         self.init(image: Image(systemName: name), text: Text(text), arrowEdge: arrowEdge, trigger: trigger)
     }

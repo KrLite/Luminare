@@ -7,13 +7,54 @@
 
 import SwiftUI
 
+/// Owns one content-sized window until it closes. Keep the controller for subsequent presentations.
+@MainActor
+public final class LuminareWindowController {
+    public private(set) var window: LuminareWindow?
+    private let content: () -> AnyView
+    private let onShow: (LuminareWindow) -> Void
+    private let onClose: () -> Void
+
+    public init(
+        onShow: @escaping (LuminareWindow) -> Void = { _ in },
+        onClose: @escaping () -> Void = {},
+        @ViewBuilder content: @escaping () -> some View
+    ) {
+        self.content = { AnyView(content()) }
+        self.onShow = onShow
+        self.onClose = onClose
+    }
+
+    public func show() {
+        let window = self.window ?? LuminareWindow(_internalConfiguration: (), onClose: { [weak self] in
+            self?.window = nil
+            self?.onClose()
+        }, content: content)
+        window.isReleasedWhenClosed = false
+        self.window = window
+        if NSApp.isHidden { NSApp.unhide(nil) }
+        if window.isMiniaturized { window.deminiaturize(nil) }
+        window.makeKeyAndOrderFront(nil)
+        if !NSApp.isActive {
+            if #available(macOS 14, *) { NSApp.activate() } else { NSApp.activate(ignoringOtherApps: true) }
+        }
+        onShow(window)
+    }
+
+    public func close() {
+        window?.performClose(nil)
+    }
+}
+
 /// A stylized window with a materialized appearance.
 public class LuminareWindow: LuminareStyledWindow {
     private let resizeAnimator: LuminareWindowResizeAnimator
     private let windowCanBecomeMain: Bool
     private let closesOnDefocus: Bool
     private let initialOrigin: ((CGRect) -> CGPoint)?
-    private let onClose: (() -> ())?
+    private var onClose: (() -> ())?
+    var preventsDismissal = false
+    var handlesModalCancellation = false
     private var hasPositionedWindow = false
 
     /// Initializes a ``LuminareWindow`` that uses the system's window corner radius.
@@ -105,7 +146,7 @@ public class LuminareWindow: LuminareStyledWindow {
             return
         }
 
-        if resizeAnimator.hasNoTarget {
+        if resizeAnimator.hasNoTarget || NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
             snapToInitialSize(newSize)
             return
         }
@@ -145,10 +186,20 @@ public class LuminareWindow: LuminareStyledWindow {
         setFrame(.init(origin: newOrigin, size: size), display: true)
     }
 
+    override public func performClose(_ sender: Any?) {
+        if !preventsDismissal { super.performClose(sender) }
+    }
+
+    override public func cancelOperation(_ sender: Any?) {
+        if handlesModalCancellation { performClose(sender) } else { super.cancelOperation(sender) }
+    }
+
     override public func close() {
         resizeAnimator.stop()
+        let callback = onClose
+        onClose = nil
         super.close()
-        onClose?()
+        callback?()
     }
 
     override public var canBecomeMain: Bool {
@@ -157,7 +208,7 @@ public class LuminareWindow: LuminareStyledWindow {
 
     override public func resignKey() {
         super.resignKey()
-        if closesOnDefocus {
+        if closesOnDefocus && !preventsDismissal {
             close()
         }
     }

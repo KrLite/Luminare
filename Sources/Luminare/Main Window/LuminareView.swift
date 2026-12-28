@@ -16,6 +16,7 @@ public struct LuminareView<Content>: View where Content: View {
     // MARK: Environments
 
     @Environment(\.luminareTintColor) private var tintColor
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     // MARK: Fields
 
@@ -32,5 +33,11 @@ public struct LuminareView<Content>: View where Content: View {
             .focusable(false)
             .buttonStyle(.luminare)
             .luminareTint(overridingWith: tintColor)
+            .transaction { transaction in
+                if reduceMotion {
+                    transaction.animation = nil
+                    transaction.disablesAnimations = true
+                }
+            }
     }
 }

@@ -14,6 +14,7 @@ public struct LuminarePopoverModifier<PopoverContent: View>: ViewModifier {
     let attachmentAnchor: Alignment?
     let shouldHideAnchor: Bool?
     let shouldAnimate: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let popoverContent: () -> PopoverContent
 
     public func body(content: Content) -> some View {
@@ -25,7 +26,7 @@ public struct LuminarePopoverModifier<PopoverContent: View>: ViewModifier {
                     behavior: behavior,
                     attachmentAnchor: attachmentAnchor,
                     shouldHideAnchor: shouldHideAnchor,
-                    shouldAnimate: shouldAnimate,
+                    shouldAnimate: shouldAnimate && !reduceMotion,
                     content: popoverContent
                 )
             )

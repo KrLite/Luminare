@@ -18,12 +18,25 @@ struct LuminareModalModifier<ModalContent>: ViewModifier
     @State private var panelController: NSWindowController?
 
     @Binding var isPresented: Bool
+    let blocksParent: Bool
+    let preventsDismissal: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ViewBuilder var content: () -> ModalContent
 
     func body(content: Content) -> some View {
         switch style {
+        case .sheet where blocksParent:
+            content.sheet(isPresented: $isPresented) {
+                LuminareModalView { self.content() }
+                    .luminareTint(overridingWith: tintColor)
+                    .environment(\.luminareDismiss) { isPresented = false }
+                    .interactiveDismissDisabled(preventsDismissal)
+            }
         case .sheet:
             content
+                .onChange(of: preventsDismissal) { disabled in
+                    (panelController?.window as? LuminareWindow)?.preventsDismissal = disabled
+                }
                 .onChange(of: isPresented) { newValue in
                     if newValue {
                         presentSheet()
@@ -50,20 +63,34 @@ struct LuminareModalModifier<ModalContent>: ViewModifier
                 ) {
                     self.content()
                         .luminareTint(overridingWith: tintColor)
+                        .environment(\.luminareDismiss) { isPresented = false }
+                        .interactiveDismissDisabled(preventsDismissal)
                 }
         }
     }
 
     private func presentSheet() {
         guard panelController?.window == nil else { return }
+        let parent = NSApp.keyWindow ?? NSApp.mainWindow
+        let responder = parent?.firstResponder
+        let binding = $isPresented
         let modalContent = {
             LuminareModalView {
                 content()
                     .luminareTint(overridingWith: tintColor)
+                    .environment(\.luminareDismiss) { binding.wrappedValue = false }
             }
         }
-        let initialOrigin: (CGRect) -> CGPoint = { modalPresentation.origin(of: $0) }
-        let onClose = { isPresented = false }
+        let initialOrigin: (CGRect) -> CGPoint = { [weak parent] in modalPresentation.origin(of: $0, parent: parent) }
+        let onClose = { [weak parent, weak responder] in
+            if binding.wrappedValue { binding.wrappedValue = false }
+            guard let parent, parent.isVisible, NSApp.isActive,
+                  NSApp.keyWindow == nil || parent.isKeyWindow else { return }
+            parent.makeKey()
+            if let responder, (responder as? NSView)?.window === parent {
+                parent.makeFirstResponder(responder)
+            }
+        }
 
         // Only override the corner radius when one is specified,
         // so that macOS can otherwise adjust it, such as to match a display's rounded corners
@@ -91,9 +118,12 @@ struct LuminareModalModifier<ModalContent>: ViewModifier
         }
         panel.level = .floating
         panel.collectionBehavior.formUnion(.fullScreenAuxiliary)
-        panel.animationBehavior = .documentWindow
+        panel.animationBehavior = reduceMotion ? .none : .documentWindow
+        panel.preventsDismissal = preventsDismissal
+        panel.handlesModalCancellation = true
 
         DispatchQueue.main.async {
+            guard binding.wrappedValue, panelController?.window === panel else { return }
             panel.makeKeyAndOrderFront(nil)
             panel.makeFirstResponder(panel.contentView)
         }

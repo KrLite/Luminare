@@ -13,6 +13,7 @@ public struct LuminareToggle<Label>: View where Label: View {
     // MARK: Environments
 
     @Environment(\.luminareComposeControlSize) private var controlSize
+    @Environment(\.luminareTintColor) private var tintColor
 
     // MARK: Fields
 
@@ -55,6 +56,8 @@ public struct LuminareToggle<Label>: View where Label: View {
             Toggle("", isOn: $value)
                 .labelsHidden()
                 .toggleStyle(.switch)
+                .tint(tintColor)
+                .accentColor(tintColor)
                 .luminareAccessibilityLabel(label)
                 .controlSize(controlSize.proposal ?? .small)
         } label: {

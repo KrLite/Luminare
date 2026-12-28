@@ -59,7 +59,7 @@ public struct LuminareModalPresentation: Equatable, Hashable, Codable, Sendable 
     }
 
     @MainActor
-    func origin(of frame: CGRect) -> CGPoint {
+    func origin(of frame: CGRect, parent: NSWindow? = nil) -> CGPoint {
         switch target {
         case .screen:
             guard let screenFrame = NSScreen.main?.frame else { return .zero }
@@ -77,7 +77,7 @@ public struct LuminareModalPresentation: Equatable, Hashable, Codable, Sendable 
                 )
             }
         case .window:
-            guard let window = NSApp.mainWindow else {
+            guard let window = parent ?? NSApp.mainWindow else {
                 return Self.screenCenter.origin(of: frame)
             }
 
