@@ -7,6 +7,16 @@
 
 import SwiftUI
 
+// A separate hosting tree is created for each floating modal. The key window can
+// be unrelated to the presenter when a binding changes programmatically.
+private final class ModalHost {
+    weak var window: LuminareWindow?
+}
+
+private extension EnvironmentValues {
+    @Entry var modalHost: ModalHost?
+}
+
 struct LuminareModalModifier<ModalContent>: ViewModifier
     where ModalContent: View {
     @Environment(\.luminareTintColor) private var tintColor
@@ -14,6 +24,7 @@ struct LuminareModalModifier<ModalContent>: ViewModifier
     @Environment(\.luminareModalCornerRadius) private var modalCornerRadius
     @Environment(\.luminareModalPresentation) private var modalPresentation
     @Environment(\.luminareModalClosesOnDefocus) private var modalClosesOnDefocus
+    @Environment(\.modalHost) private var modalHost
 
     @State private var panelController: NSWindowController?
 
@@ -29,6 +40,7 @@ struct LuminareModalModifier<ModalContent>: ViewModifier
             content.sheet(isPresented: $isPresented) {
                 LuminareModalView { self.content() }
                     .luminareTint(overridingWith: tintColor)
+                    .environment(\.modalHost, nil)
                     .environment(\.luminareDismiss) { isPresented = false }
                     .interactiveDismissDisabled(preventsDismissal)
             }
@@ -63,6 +75,7 @@ struct LuminareModalModifier<ModalContent>: ViewModifier
                 ) {
                     self.content()
                         .luminareTint(overridingWith: tintColor)
+                        .environment(\.modalHost, nil)
                         .environment(\.luminareDismiss) { isPresented = false }
                         .interactiveDismissDisabled(preventsDismissal)
                 }
@@ -71,13 +84,16 @@ struct LuminareModalModifier<ModalContent>: ViewModifier
 
     private func presentSheet() {
         guard panelController?.window == nil else { return }
-        let parent = NSApp.keyWindow ?? NSApp.mainWindow
+        let presenter = modalHost?.window
+        let parent = presenter ?? NSApp.keyWindow ?? NSApp.mainWindow
+        let host = ModalHost()
         let responder = parent?.firstResponder
         let binding = $isPresented
         let modalContent = {
             LuminareModalView {
                 content()
                     .luminareTint(overridingWith: tintColor)
+                    .environment(\.modalHost, host)
                     .environment(\.luminareDismiss) { binding.wrappedValue = false }
             }
         }
@@ -120,10 +136,12 @@ struct LuminareModalModifier<ModalContent>: ViewModifier
         panel.collectionBehavior.formUnion(.fullScreenAuxiliary)
         panel.animationBehavior = reduceMotion ? .none : .documentWindow
         panel.preventsDismissal = preventsDismissal
-        panel.handlesModalCancellation = true
+        panel.isFloatingModal = true
+        host.window = panel
 
         DispatchQueue.main.async {
             guard binding.wrappedValue, panelController?.window === panel else { return }
+            presenter?.addChildWindow(panel, ordered: .above)
             panel.makeKeyAndOrderFront(nil)
             panel.makeFirstResponder(panel.contentView)
         }

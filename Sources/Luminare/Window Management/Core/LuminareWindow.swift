@@ -54,8 +54,12 @@ public class LuminareWindow: LuminareStyledWindow {
     private let initialOrigin: ((CGRect) -> CGPoint)?
     private var onClose: (() -> ())?
     var preventsDismissal = false
-    var handlesModalCancellation = false
+    var isFloatingModal = false
     private var hasPositionedWindow = false
+
+    private var hasNestedModal: Bool {
+        isFloatingModal && childWindows?.contains { ($0 as? LuminareWindow)?.isFloatingModal == true } == true
+    }
 
     /// Initializes a ``LuminareWindow`` that uses the system's window corner radius.
     ///
@@ -186,19 +190,36 @@ public class LuminareWindow: LuminareStyledWindow {
         setFrame(.init(origin: newOrigin, size: size), display: true)
     }
 
+    // Ordering children above us does not by itself keep keyboard focus off the exposed parent.
+    override public var canBecomeKey: Bool {
+        !hasNestedModal
+    }
+
     override public func performClose(_ sender: Any?) {
-        if !preventsDismissal { super.performClose(sender) }
+        if !preventsDismissal, !hasNestedModal { super.performClose(sender) }
     }
 
     override public func cancelOperation(_ sender: Any?) {
-        if handlesModalCancellation { performClose(sender) } else { super.cancelOperation(sender) }
+        if isFloatingModal { performClose(sender) } else { super.cancelOperation(sender) }
     }
 
     override public func close() {
         resizeAnimator.stop()
         let callback = onClose
         onClose = nil
+        let presentingWindow = isFloatingModal ? parent : nil
+        let shouldRestoreKey = isKeyWindow && NSApp.isActive
+        if isFloatingModal {
+            presentingWindow?.removeChildWindow(self)
+            for case let child as LuminareWindow in childWindows ?? [] where child.isFloatingModal {
+                child.close()
+            }
+        }
         super.close()
+        // AppKit may have picked the main window instead of the non-main floating presenter.
+        if shouldRestoreKey, let presentingWindow, presentingWindow.isVisible, presentingWindow.canBecomeKey {
+            presentingWindow.makeKey()
+        }
         callback?()
     }
 
@@ -208,7 +229,7 @@ public class LuminareWindow: LuminareStyledWindow {
 
     override public func resignKey() {
         super.resignKey()
-        if closesOnDefocus && !preventsDismissal {
+        if closesOnDefocus, !preventsDismissal, !hasNestedModal {
             close()
         }
     }
