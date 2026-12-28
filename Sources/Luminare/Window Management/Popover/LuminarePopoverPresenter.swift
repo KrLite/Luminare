@@ -251,6 +251,18 @@ public struct LuminarePopoverPresenter<Content: View>: NSViewRepresentable {
             popover.close()
         }
 
+        public func popoverDidShow(_: Notification) {
+            // An accessory popover shares the save panel's key window. Without a focused
+            // control, Escape goes straight to the remote save dialog instead of the popover.
+            guard popover.behavior != .applicationDefined,
+                  let view = hostingController?.view, let window = view.window,
+                  let panel = window.parent as? NSSavePanel,
+                  let responder = panel.firstResponder as? NSView, responder.window === panel
+            else { return }
+
+            window.makeFirstResponder(view)
+        }
+
         public func popoverDidClose(_: Notification) {
             let shouldUpdateBinding = !isDismantling && !isClosingFromSwiftUI
             isDismantling = false
