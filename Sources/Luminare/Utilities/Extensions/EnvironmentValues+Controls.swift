@@ -13,16 +13,15 @@ public extension EnvironmentValues {
     @Entry var luminareColorPickerHasCancel: Bool = false
     @Entry var luminareColorPickerHasDone: Bool = false
 
-    // MARK: Stepper
-
-    @available(macOS 15.0, *)
-    @Entry var luminareStepperAlignment: LuminareStepperAlignment = .trailing
-    @available(macOS 15.0, *)
-    @Entry var luminareStepperDirection: LuminareStepperDirection = .horizontal
-
     // MARK: Compact Picker
 
     @Entry var luminareCompactPickerStyle: LuminareCompactPickerStyle = .menu
+
+    // MARK: Text Fields
+
+    @Entry var luminareTextFieldStyle: LuminareTextFieldStyle = .automatic
+
+    @Entry var luminareSearchFieldStyle: LuminareSearchFieldStyle = .automatic
 
     // MARK: List
 
@@ -39,4 +38,10 @@ public extension EnvironmentValues {
     // MARK: Slider Picker
 
     @Entry var luminareSliderPickerLayout: LuminareSliderPickerLayout = .regular
+}
+
+@available(macOS 15.0, *)
+public extension EnvironmentValues {
+    @Entry var luminareStepperAlignment: LuminareStepperAlignment = .trailing
+    @Entry var luminareStepperDirection: LuminareStepperDirection = .horizontal
 }

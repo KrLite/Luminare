@@ -98,6 +98,7 @@ struct LuminareSectionStackChildView: View {
         // Keep the same view identity as siblings appear and disappear. Flush rows follow
         // the exact section contour, including the square seam below a pinned header.
         child
+            .luminareRowControls()
             .transformEnvironment(\.luminareTopLeadingRounded) { $0 = isFirstChild && (disablesInnerPadding || $0) }
             .transformEnvironment(\.luminareTopTrailingRounded) { $0 = isFirstChild && (disablesInnerPadding || $0) }
             .transformEnvironment(\.luminareBottomLeadingRounded) { $0 = isLastChild && (disablesInnerPadding || $0) }

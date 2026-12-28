@@ -9,9 +9,16 @@ import SwiftUI
 
 // MARK: - Text Field
 
+public enum LuminareTextFieldStyle: Sendable {
+    case automatic
+    /// Only the editor, for embedding in an existing surface.
+    case plain
+}
+
 /// A stylized text field.
 public struct LuminareTextField<Label, F>: View where Label: View, F: ParseableFormatStyle, F.FormatOutput == String {
     @Environment(\.luminareSectionHorizontalPadding) private var horizontalPadding
+    @Environment(\.luminareTextFieldStyle) private var style
 
     // MARK: Fields
 
@@ -110,12 +117,18 @@ public struct LuminareTextField<Label, F>: View where Label: View, F: ParseableF
     // MARK: Body
 
     public var body: some View {
-        TextField(value: $value, format: format, prompt: prompt, label: label)
+        let field = TextField(value: $value, format: format, prompt: prompt, label: label)
             .textFieldStyle(.plain)
             .luminareAccessibilityLabel(label)
-            .padding(.horizontal, horizontalPadding)
-            .luminareContentSize(contentMode: .fill, hasFixedHeight: true)
-            .luminareSurface(style: .flat)
+        switch style {
+        case .plain:
+            field
+        case .automatic:
+            field
+                .padding(.horizontal, horizontalPadding)
+                .luminareContentSize(contentMode: .fill, hasFixedHeight: true)
+                .luminareSurface(style: .flat)
+        }
     }
 }
 

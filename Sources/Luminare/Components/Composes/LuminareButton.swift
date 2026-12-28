@@ -133,12 +133,10 @@ public struct LuminareButton<Label, Content>: View where Label: View, Content: V
                     .padding(.horizontal, horizontalPadding)
             }
             .buttonStyle(.luminare)
-            .luminareRoundingBehavior(top: true, bottom: true)
             .luminareContentSize(
                 contentMode: .fit,
                 hasFixedHeight: true
             )
-            .luminareComposeIgnoreSafeArea(edges: .trailing)
         } label: {
             label()
         }

@@ -93,6 +93,7 @@ public struct LuminarePicker<Content, V>: View where Content: View, V: Equatable
                 .frame(minHeight: 150)
             }
         }
+        .luminareGroupMember()
         // this improves animation performance
         .onChange(of: internalSelection) { _ in
             // Don't echo a value that just came from the binding back into it
@@ -141,12 +142,8 @@ public struct LuminarePicker<Content, V>: View where Content: View, V: Equatable
                     .luminareFilledStates(.none)
             }
         }
-        .luminareRoundingBehavior(
-            topLeading: row == 0 && column == 0 ? nil : false,
-            topTrailing: row == 0 && column == columns - 1 ? nil : false,
-            bottomLeading: row == rows - 1 && column == 0 ? nil : false,
-            bottomTrailing: row == rows - 1 && column == columns - 1 ? nil : false
-        )
+        .luminareGroupPosition(.horizontal, first: column == 0, last: column == columns - 1)
+        .luminareGroupPosition(.vertical, first: row == 0, last: row == rows - 1)
     }
 
     private func isDisabled(_ element: V) -> Bool {

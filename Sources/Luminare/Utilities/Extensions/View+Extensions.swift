@@ -140,6 +140,7 @@ public extension View {
     ) -> some View {
         // Resolve the surface after the variadic section stack has assigned this row's edges.
         UnaryView(modifier(LuminareSurfaceModifier(isHovering: isHovering, isPressed: isPressed)))
+            .luminareGroupMember()
             .environment(\.luminareSurfaceStyle, ifNotNil: style)
     }
 
@@ -352,6 +353,16 @@ public extension View {
 
     func luminareCompactPickerStyle(_ style: LuminareCompactPickerStyle) -> some View {
         environment(\.luminareCompactPickerStyle, style)
+    }
+
+    // MARK: Text Fields
+
+    func luminareTextFieldStyle(_ style: LuminareTextFieldStyle) -> some View {
+        environment(\.luminareTextFieldStyle, style)
+    }
+
+    func luminareSearchFieldStyle(_ style: LuminareSearchFieldStyle) -> some View {
+        environment(\.luminareSearchFieldStyle, style)
     }
 
     // MARK: List

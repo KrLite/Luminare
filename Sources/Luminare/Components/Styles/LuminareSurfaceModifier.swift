@@ -43,23 +43,21 @@ public struct LuminareSurfaceModifier: ViewModifier {
     }
 
     private var radii: RectangleCornerRadii {
-        if isInsideSection {
-            let disableInnerPadding = disableInnerPadding == true
-            let cornerRadii = disableInnerPadding ? cornerRadii : cornerRadii.inset(by: 4)
-
-            return RectangleCornerRadii(
-                topLeading: topLeadingRounded ? cornerRadii.topLeading : 4,
-                bottomLeading: bottomLeadingRounded ? cornerRadii.bottomLeading : 4,
-                bottomTrailing: bottomTrailingRounded ? cornerRadii.bottomTrailing : 4,
-                topTrailing: topTrailingRounded ? cornerRadii.topTrailing : 4
-            )
-        } else {
-            return cornerRadii
-        }
+        let padded = isInsideSection && disableInnerPadding != true
+        let outer = padded ? cornerRadii.inset(by: 4) : cornerRadii
+        // A pinned header squares the section seam, not the padded controls below it.
+        func inner(_ radius: CGFloat) -> CGFloat { padded ? 4 : min(4, radius) }
+        return RectangleCornerRadii(
+            topLeading: topLeadingRounded ? outer.topLeading : inner(outer.topLeading),
+            bottomLeading: bottomLeadingRounded ? outer.bottomLeading : inner(outer.bottomLeading),
+            bottomTrailing: bottomTrailingRounded ? outer.bottomTrailing : inner(outer.bottomTrailing),
+            topTrailing: topTrailingRounded ? outer.topTrailing : inner(outer.topTrailing)
+        )
     }
 
     public func body(content: Content) -> some View {
         let resolvedStyle = colorScheme == .dark ? style.darkStyle : style.lightStyle
+        let radii = self.radii
 
         content
             .compositingGroup()

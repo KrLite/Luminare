@@ -1,11 +1,19 @@
 import SwiftUI
 
+public enum LuminareSearchFieldStyle: Sendable {
+    /// A framed control that manages Command-F, Escape and clearing the query.
+    case automatic
+    /// A borderless field for panels that own their own focus, shortcuts and dismissal.
+    case plain
+}
+
 /// A single-line search field that updates its binding as you type.
 ///
 /// Command-F focuses the field. Escape clears the query, or releases focus if it's empty.
 /// Use `onSubmit` to handle Return.
 public struct LuminareSearchField: View {
     @Environment(\.luminareSectionHorizontalPadding) private var horizontalPadding
+    @Environment(\.luminareSearchFieldStyle) private var style
     @FocusState private var isFocused: Bool
 
     @Binding private var text: String
@@ -28,10 +36,28 @@ public struct LuminareSearchField: View {
     }
 
     public var body: some View {
+        switch style {
+        case .automatic:
+            framedField
+        case .plain:
+            HStack(spacing: 11) {
+                Image(systemName: "magnifyingglass")
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+                field
+            }
+        }
+    }
+
+    private var field: some View {
+        TextField(text: $text, prompt: prompt) { title }
+            .textFieldStyle(.plain)
+            .accessibilityLabel(title)
+    }
+
+    private var framedField: some View {
         HStack(spacing: spacing) {
-            TextField(text: $text, prompt: prompt) { title }
-                .textFieldStyle(.plain)
-                .accessibilityLabel(title)
+            field
                 .focused($isFocused)
                 .onExitCommand {
                     if text.isEmpty {

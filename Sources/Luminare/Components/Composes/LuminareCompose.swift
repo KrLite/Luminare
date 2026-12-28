@@ -232,6 +232,7 @@ public struct LuminareCompose<Label, Content>: View
             HStack(alignment: alignment, spacing: spacing) {
                 wrappedContent()
             }
+            .luminareRowControls()
             .readPreference(LuminareComposeIgnoreSafeAreaEdgesKey.self, to: $ignoreSafeAreaEdgesKey)
         }
         .preference(key: LuminareComposeIgnoreSafeAreaEdgesKey.self, value: nil)

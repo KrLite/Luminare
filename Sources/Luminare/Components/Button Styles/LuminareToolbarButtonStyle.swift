@@ -85,7 +85,7 @@ public struct LuminareToolbarButtonGroup<Content: View>: View {
     public var body: some View {
         if #available(macOS 26.0, *) {
             HStack(spacing: 0) { content }
-                .buttonStyle(GroupedToolbarButtonStyle())
+                .buttonStyle(GroupedToolbarButtonStyle(iconOnly: true))
                 .glassEffect(.regular.interactive(), in: .capsule)
         } else {
             HStack(spacing: 8) { content }
@@ -94,24 +94,30 @@ public struct LuminareToolbarButtonGroup<Content: View>: View {
     }
 }
 
-@available(macOS 26.0, *)
-private struct GroupedToolbarButtonStyle: ButtonStyle {
+struct GroupedToolbarButtonStyle: ButtonStyle {
+    let iconOnly: Bool
     @Environment(\.isEnabled) private var isEnabled
     @State private var isHovering = false
 
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.title3)
-            .foregroundStyle(Color.primary)
-            .frame(width: 36, height: 36)
-            .contentShape(.rect)
-            .background {
-                Circle()
-                    .inset(by: 4)
-                    .fill(.primary.opacity(configuration.isPressed ? 0.14 : 0.08))
-                    .opacity(isEnabled && (configuration.isPressed || isHovering) ? 1 : 0)
+        Group {
+            if iconOnly {
+                configuration.label
+                    .font(.title3)
+                    .frame(width: 36, height: 36)
+            } else {
+                configuration.label.frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            .onHover { isHovering = $0 }
-            .opacity(isEnabled ? 1 : 0.5)
+        }
+        .foregroundStyle(Color.primary)
+        .contentShape(.rect)
+        .background {
+            Capsule()
+                .inset(by: 4)
+                .fill(.primary.opacity(configuration.isPressed ? 0.14 : 0.08))
+                .opacity(isEnabled && (configuration.isPressed || isHovering) ? 1 : 0)
+        }
+        .onHover { isHovering = $0 }
+        .opacity(isEnabled ? 1 : 0.5)
     }
 }

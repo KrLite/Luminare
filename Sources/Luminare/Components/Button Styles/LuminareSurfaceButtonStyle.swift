@@ -7,6 +7,24 @@
 
 import SwiftUI
 
+public struct LuminareRowButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+    @State private var hovering = false
+
+    public func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(.rect)
+            .background {
+                if isEnabled && (hovering || configuration.isPressed) {
+                    Rectangle().fill(.quaternary.opacity(configuration.isPressed ? 1 : 0.7))
+                }
+            }
+            .onHover { hovering = $0 }
+            .opacity(isEnabled ? 1 : 0.5)
+    }
+}
+
 /// A stylized button style with a plateau appearance.
 public struct LuminareSurfaceButtonStyle: ButtonStyle {
     @Environment(\.colorScheme) private var colorScheme

@@ -151,6 +151,7 @@ public struct LuminareSection<Header, Content, Footer>: View where Header: View,
 
     private var pinnedContent: some View {
         let tailLimit = 2 * max(cornerRadii.bottomLeading, cornerRadii.bottomTrailing) + 1
+        let headerHeight = self.headerHeight
         var radii = cornerRadii
         radii.topLeading = 0
         radii.topTrailing = 0
@@ -235,6 +236,30 @@ public struct LuminareSection<Header, Content, Footer>: View where Header: View,
     }
 }
 
+/// An inline disclosure for secondary details, without a section surface or row padding.
+public struct LuminareDisclosure<Label: View, Content: View>: View {
+    @Binding private var isExpanded: Bool
+    private let content: () -> Content
+    private let label: () -> Label
+
+    public init(
+        isExpanded: Binding<Bool>,
+        @ViewBuilder content: @escaping () -> Content,
+        @ViewBuilder label: @escaping () -> Label
+    ) {
+        self._isExpanded = isExpanded
+        self.content = content
+        self.label = label
+    }
+
+    public var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            DisclosureHeader(isExpanded: $isExpanded, disclosureLabel: nil, label: label, inline: true)
+            if isExpanded { content().transition(.opacity) }
+        }
+    }
+}
+
 private struct DisclosureHeader<Label: View>: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.luminareAnimation) private var animation
@@ -242,6 +267,7 @@ private struct DisclosureHeader<Label: View>: View {
     @Binding var isExpanded: Bool
     let disclosureLabel: Text?
     let label: () -> Label
+    var inline = false
     @State private var hovering = false
 
     private func toggle() {
@@ -274,14 +300,14 @@ private struct DisclosureHeader<Label: View>: View {
 
     private var rowButton: some View {
         Button(action: toggle) {
-            HStack {
+            HStack(spacing: inline ? 4 : nil) {
                 label()
-                Spacer(minLength: 4)
+                if !inline { Spacer(minLength: 4) }
                 arrow.accessibilityHidden(true)
             }
             .foregroundStyle(isEnabled && hovering ? .primary : .secondary)
-            .padding(.horizontal, 12)
-            .frame(minHeight: 24)
+            .padding(.horizontal, inline ? 0 : 12)
+            .frame(minHeight: inline ? nil : 24)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)

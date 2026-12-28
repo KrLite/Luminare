@@ -59,15 +59,23 @@ public struct LuminareColorPickerStyle<F>
     }
 }
 
+private struct ColorSwatch: View {
+    @Environment(\.luminareCornerRadii) private var radii
+    let color: Color
+
+    var body: some View {
+        UnevenRoundedRectangle(cornerRadii: radii.inset(by: 4, minRadius: 2))
+            .fill(color)
+            .padding(4)
+    }
+}
+
 // MARK: - Color Picker
 
 /// A stylized color picker.
 public struct LuminareColorPicker<F>: View
     where F: ParseableFormatStyle, F.FormatInput == String, F.FormatOutput == String {
     public typealias Style = LuminareColorPickerStyle<F>
-
-    @Environment(\.luminareCornerRadii) private var cornerRadii
-    @Environment(\.luminareIsInsideSection) private var isInsideSection
 
     // MARK: Fields
 
@@ -122,25 +130,12 @@ public struct LuminareColorPicker<F>: View
                 Button {
                     isColorPickerPresented.toggle()
                 } label: {
-                    UnevenRoundedRectangle(
-                        topLeadingRadius: max(cornerRadii.topLeading - 4 - (isInsideSection ? 4 : 0), 2),
-                        bottomLeadingRadius: max(cornerRadii.topLeading - 4 - (isInsideSection ? 4 : 0), 2),
-                        bottomTrailingRadius: max(cornerRadii.topLeading - 4 - (isInsideSection ? 4 : 0), 2),
-                        topTrailingRadius: max(cornerRadii.topLeading - 4 - (isInsideSection ? 4 : 0), 2)
-                    )
-                    .foregroundStyle(color)
-                    .padding(4)
+                    ColorSwatch(color: color)
                 }
                 .luminareContentSize(
                     aspectRatio: 1.0,
                     contentMode: .fit,
                     hasFixedHeight: true
-                )
-                .luminareRoundingBehavior(
-                    topLeading: true,
-                    topTrailing: true,
-                    bottomLeading: true,
-                    bottomTrailing: true
                 )
                 .luminareSurfaceStyle(.flat)
                 .accessibilityLabel("Choose Color")

@@ -60,8 +60,83 @@ struct LuminareSectionCornerTests {
         #expect(samples.corners["end"] == [4, 4, 4, 12])
     }
 
+    @Test(arguments: [LayoutDirection.leftToRight, .rightToLeft])
+    func neighboringSurfacesIntersectTheirExposedEdges(_ direction: LayoutDirection) async throws {
+        _ = NSApplication.shared
+        let samples = Samples()
+        func rows(pair: Bool) -> some View {
+            VStack {
+                LuminareSection {
+                    LuminareCompose("Actions") {
+                        HStack {
+                            Text("Status")
+                            Button {} label: { samples.label("a") }
+                            if pair { Button {} label: { samples.label("b") } }
+                        }
+                        .buttonStyle(.luminare)
+                    }
+                }
+                LuminareSection {
+                    HStack {
+                        Text("Actions")
+                        Spacer()
+                        Button {} label: { samples.label("first") }
+                        Button {} label: { samples.label("second") }
+                    }
+                    .buttonStyle(.luminare)
+                    LuminareButton("Title", content: { samples.label("single") }, action: {})
+                }
+                LuminareControlGroup(.vertical, spacing: 8) {
+                    LuminareButtonRow {
+                        Button {} label: { samples.label("manage") }
+                        Button {} label: { samples.label("reveal") }
+                    }
+                    Button {} label: { samples.label("more") }.buttonStyle(.luminare)
+                }
+                LuminareControlGroup {
+                    ForEach(0..<3, id: \.self) { index in
+                        samples.label("small\(index)").luminareSurface()
+                    }
+                }
+                .luminareCornerRadius(2)
+            }
+            .environment(\.layoutDirection, direction)
+            .frame(width: 360, height: 340)
+        }
+        let host = NSHostingView(rootView: rows(pair: true))
+        let window = NSWindow(
+            contentRect: .init(x: -5000, y: -5000, width: 360, height: 340),
+            styleMask: .titled, backing: .buffered, defer: false
+        )
+        window.contentView = host
+        window.orderFront(nil)
+        defer { window.orderOut(nil) }
+        try await samples.waitForLayout(in: host, matching: ["a": [8, 4, 8, 4], "first": [8, 4, 4, 4]])
+        #expect(samples.corners["b"] == [4, 8, 4, 8])
+        #expect(samples.corners["second"] == [4, 8, 4, 4])
+        #expect(samples.corners["single"] == [4, 4, 8, 8])
+        #expect(samples.corners["manage"] == [12, 4, 4, 4])
+        #expect(samples.corners["reveal"] == [4, 12, 4, 4])
+        #expect(samples.corners["more"] == [4, 4, 12, 12])
+        #expect(samples.corners["small1"] == [2, 2, 2, 2])
+        host.rootView = rows(pair: false)
+        try await samples.waitForLayout(in: host, matching: ["a": [8, 8, 8, 8]])
+    }
+
     @MainActor private final class Samples {
         var corners: [String: [CGFloat]] = [:]
+
+        func waitForLayout(in host: NSView, matching expected: [String: [CGFloat]]) async throws {
+            // Other window tests can occupy the main actor before SwiftUI delivers row preferences.
+            for _ in 0..<20 {
+                host.layoutSubtreeIfNeeded()
+                if expected.allSatisfy({ corners[$0.key] == $0.value }) { return }
+                try await Task.sleep(for: .milliseconds(10))
+            }
+            for (key, radii) in expected {
+                #expect(corners[key] == radii, "Unexpected corners for \(key)")
+            }
+        }
 
         func label(_ name: String) -> some View {
             SurfaceLabel { radii in

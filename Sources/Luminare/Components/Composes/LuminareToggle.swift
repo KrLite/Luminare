@@ -7,14 +7,40 @@
 
 import SwiftUI
 
+/// A standalone switch with a hidden visual label and a persistent accessibility name.
+public struct LuminareCompactToggle: View {
+    @Environment(\.luminareComposeControlSize) private var controlSize
+    @Environment(\.luminareTintColor) private var tintColor
+    @Binding private var isOn: Bool
+    private let title: Text
+
+    public init(_ title: Text, isOn: Binding<Bool>) {
+        self.title = title
+        self._isOn = isOn
+    }
+
+    public init(_ title: LocalizedStringKey, isOn: Binding<Bool>) {
+        self.init(Text(title), isOn: isOn)
+    }
+
+    @_disfavoredOverload
+    public init(_ title: some StringProtocol, isOn: Binding<Bool>) {
+        self.init(Text(title), isOn: isOn)
+    }
+
+    public var body: some View {
+        Toggle(isOn: $isOn) { title }
+            .labelsHidden()
+            .toggleStyle(.switch)
+            .tint(tintColor)
+            .accentColor(tintColor)
+            .controlSize(controlSize.proposal ?? .small)
+    }
+}
+
 // MARK: - Toggle (Compose)
 
 public struct LuminareToggle<Label>: View where Label: View {
-    // MARK: Environments
-
-    @Environment(\.luminareComposeControlSize) private var controlSize
-    @Environment(\.luminareTintColor) private var tintColor
-
     // MARK: Fields
 
     @Binding private var value: Bool
@@ -53,13 +79,8 @@ public struct LuminareToggle<Label>: View where Label: View {
 
     public var body: some View {
         LuminareCompose {
-            Toggle("", isOn: $value)
-                .labelsHidden()
-                .toggleStyle(.switch)
-                .tint(tintColor)
-                .accentColor(tintColor)
+            LuminareCompactToggle(Text(""), isOn: $value)
                 .luminareAccessibilityLabel(label)
-                .controlSize(controlSize.proposal ?? .small)
         } label: {
             HStack(spacing: 4) {
                 label()

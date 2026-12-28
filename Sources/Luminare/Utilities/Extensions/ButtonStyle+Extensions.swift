@@ -27,6 +27,18 @@ public extension ButtonStyle where Self == LuminareSurfaceButtonStyle {
     }
 }
 
+public extension ButtonStyle where Self == LuminareRowButtonStyle {
+    /// A leading-aligned action that fills its share of a row, without a persistent surface.
+    static var luminareRow: Self { .init() }
+}
+
+public extension ButtonStyle where Self == LuminareSelectionButtonStyle {
+    /// A neutral row highlight. Selection and pointer navigation stay with the caller.
+    static func luminareSelection(isSelected: Bool, cornerRadius: CGFloat = 9) -> Self {
+        .init(isSelected: isSelected, cornerRadius: cornerRadius)
+    }
+}
+
 public extension ButtonStyle where Self == LuminareIconButtonStyle {
     static var luminareIcon: Self {
         .init()
@@ -34,5 +46,10 @@ public extension ButtonStyle where Self == LuminareIconButtonStyle {
 
     static func luminareIcon(isActive: Bool) -> Self {
         LuminareIconButtonStyle(isActive: isActive)
+    }
+
+    /// A selectable icon with a tinted background and matching accessibility selection state.
+    static func luminareIcon(isSelected: Bool) -> Self {
+        LuminareIconButtonStyle(isSelected: isSelected)
     }
 }

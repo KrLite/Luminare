@@ -50,15 +50,8 @@ public struct LuminareButtonRow: View {
     }
 
     public var body: some View {
-        HStack(spacing: spacing) {
-            ForEach(buttons.indices, id: \.self) { index in
-                let button = buttons[index]
-                let isFirst = index == 0
-                let isLast = index == buttons.count - 1
-
-                button
-                    .luminareRoundingBehavior(leading: isFirst ? nil : false, trailing: isLast ? nil : false)
-            }
+        LuminareControlGroup(spacing: spacing) {
+            ForEach(buttons.indices, id: \.self) { buttons[$0] }
         }
         .buttonStyle(.luminare)
     }
