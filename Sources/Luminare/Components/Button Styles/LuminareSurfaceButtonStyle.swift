@@ -12,6 +12,7 @@ public struct LuminareSurfaceButtonStyle: ButtonStyle {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.luminareMinHeight) private var minHeight
     @Environment(\.luminareSurfaceStyle) private var surfaceStyle
+    @Environment(\.luminareIsInsideSection) private var isInsideSection
     @State private var isHovering: Bool = false
 
     private let tinted: Bool
@@ -44,6 +45,7 @@ public struct LuminareSurfaceButtonStyle: ButtonStyle {
                 style: resolvedSurfaceStyle
             )
             .onHover { isHovering = $0 }
+            .preference(key: LuminareComposeIgnoreSafeAreaEdgesKey.self, value: isInsideSection ? .trailing : nil)
     }
 
     private func resolvedButtonStyle(configuration: Configuration) -> LuminareSurfaceStyle.ButtonStyle {

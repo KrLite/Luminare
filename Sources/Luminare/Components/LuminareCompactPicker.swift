@@ -30,6 +30,7 @@ public struct LuminareCompactPicker<Content, V>: View where Content: View, V: Ha
     // MARK: Environments
 
     @Environment(\.luminareCompactPickerStyle) private var style
+    @Environment(\.luminareIsInsideSection) private var isInsideSection
     @Environment(\.luminareMinHeight) private var minHeight
 
     // MARK: Fields
@@ -92,6 +93,7 @@ public struct LuminareCompactPicker<Content, V>: View where Content: View, V: Ha
             }
         }
         .onHover { isHovering = $0 }
+        .preference(key: LuminareComposeIgnoreSafeAreaEdgesKey.self, value: isInsideSection ? .trailing : nil)
     }
 
     // MARK: - Layout
@@ -306,7 +308,6 @@ private struct PickerPreview<V>: View where V: Hashable & Equatable {
         LuminareCompose("Pick from segments") {
             PickerPreview(elements: ["Inline", "Fixed"], selection: "Inline")
                 .luminareCompactPickerStyle(.segmented)
-                .luminareComposeIgnoreSafeArea(edges: .trailing)
         }
 
         PickerPreview(
