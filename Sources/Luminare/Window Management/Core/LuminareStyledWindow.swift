@@ -7,6 +7,16 @@
 
 import AppKit
 
+private extension NSMenu {
+    // AppKit can dispatch menu equivalents after the window, even for disabled commands.
+    func reservesCommand(_ key: String) -> Bool {
+        items.contains {
+            ($0.keyEquivalent == key && $0.keyEquivalentModifierMask == .command) ||
+                $0.submenu?.reservesCommand(key) == true
+        }
+    }
+}
+
 open class LuminareStyledWindow: NSWindow {
     private lazy var trafficLightButtons: [NSButton] = [
         .closeButton,
@@ -29,6 +39,27 @@ open class LuminareStyledWindow: NSWindow {
             constrainedContentView = nil
             relocateTrafficLights()
         }
+    }
+
+    /// Handles Command-W and Command-Q when the host has no matching menu shortcut.
+    public var usesStandardShortcutFallback = true
+
+    override open func performKeyEquivalent(with event: NSEvent) -> Bool {
+        if super.performKeyEquivalent(with: event) { return true }
+        guard usesStandardShortcutFallback, isKeyWindow, event.type == .keyDown,
+              event.modifierFlags.intersection([.command, .control, .shift, .option, .function]) == .command,
+              let key = event.charactersIgnoringModifiers?.lowercased(), key == "w" || key == "q",
+              attachedSheet == nil, sheetParent == nil, NSApp.modalWindow == nil,
+              NSApp.mainMenu?.reservesCommand(key) != true else { return false }
+
+        if event.isARepeat { return true }
+        if key == "w" {
+            guard styleMask.contains(.closable) else { return false }
+            performClose(nil)
+        } else {
+            NSApp.terminate(nil)
+        }
+        return true
     }
 
     override open func layoutIfNeeded() {
