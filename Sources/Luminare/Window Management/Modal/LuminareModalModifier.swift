@@ -49,17 +49,14 @@ struct LuminareModalModifier<ModalContent>: ViewModifier
                 .onChange(of: preventsDismissal) { disabled in
                     (panelController?.window as? LuminareWindow)?.preventsDismissal = disabled
                 }
-                .onChange(of: isPresented) { newValue in
-                    if newValue {
+                // The legacy single-argument onChange captures the previous binding and content.
+                // A keyed task uses the current snapshot, including on first appearance on macOS 13.
+                .task(id: isPresented) { @MainActor in
+                    guard !Task.isCancelled else { return }
+                    if isPresented {
                         presentSheet()
                     } else {
                         closeSheet()
-                    }
-                }
-                // A view can appear already presenting, which `onChange` never sees
-                .onAppear {
-                    if isPresented {
-                        presentSheet()
                     }
                 }
                 .onDisappear {

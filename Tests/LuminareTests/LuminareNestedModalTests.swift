@@ -52,6 +52,44 @@ struct LuminareNestedModalTests {
         }
     }
 
+    private struct ProgressHost: View {
+        @ObservedObject var state: State
+        let constant: Bool
+
+        var body: some View {
+            let active = state.showingParent
+            let binding: Binding<Bool> = constant ? .constant(active) : Binding(get: { active }, set: { _ in })
+            WindowProbe { _ in state.renderedChildVisibility = true }
+                .frame(width: 320, height: 240)
+                .luminareModal(isPresented: binding, interactiveDismissDisabled: true) {
+                    if active {
+                        WindowProbe { state.parent = $0 }.frame(width: 368, height: 159)
+                    }
+                }
+        }
+    }
+
+    @Test func progressAppearsWhenSnapshotChanges() async throws {
+        _ = NSApplication.shared
+        for constant in [true, false] {
+            let state = State()
+            let root = LuminareWindow { ProgressHost(state: state, constant: constant) }
+            root.isReleasedWhenClosed = false
+            defer {
+                state.parent?.close()
+                root.close()
+            }
+            root.orderFront(nil)
+            try await waitFor { state.renderedChildVisibility }
+            state.showingParent = true
+            try await waitFor { state.parent?.isVisible == true && state.parent?.alphaValue == 1 }
+            let panel = try #require(state.parent)
+            panel.cancelOperation(nil)
+            #expect(panel.isVisible)
+            state.showingParent = false
+            try await waitFor { !panel.isVisible }
+        }
+    }
     @Test func nestedModalProtectsParentUntilDismissed() async throws {
         _ = NSApplication.shared
         let state = State()
